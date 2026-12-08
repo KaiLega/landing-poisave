@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useLayoutEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import TrackShowcase from '../components/TrackShowcase'
 import BannerCTA from '../components/BannerCTA'
@@ -14,6 +14,7 @@ import FAQSection from '../components/FAQSection'
 import ContactSection from '../components/ContactSection'
 import { useI18n } from '../i18n/I18nProvider'
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion'
+import { scrollToSection } from '../scrollToSection'
 
 const TRACK_SHOWCASE_VARIANT: 'bleed' | 'panel' = 'bleed'
 
@@ -22,17 +23,21 @@ export default function HomePage() {
   const { copy } = useI18n()
   const home = copy.home
   const prefersReducedMotion = usePrefersReducedMotion()
+  const scrollToTop = location.state?.scrollToTop === true
+
+  useLayoutEffect(() => {
+    if (!scrollToTop) return
+
+    document.getElementById('header-logo')?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [location.key, scrollToTop])
 
   useEffect(() => {
     const section = new URLSearchParams(location.search).get('section')
     if (!section) return
 
-    requestAnimationFrame(() => {
-      document.getElementById(section)?.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        block: 'start',
-      })
-    })
+    const frame = requestAnimationFrame(() => scrollToSection(section, prefersReducedMotion))
+    return () => cancelAnimationFrame(frame)
   }, [location.search, prefersReducedMotion])
 
   return (

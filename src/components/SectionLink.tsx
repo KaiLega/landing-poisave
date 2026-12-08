@@ -1,10 +1,11 @@
 import React from 'react'
 import type { ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLinkClickHandler, useLocation } from 'react-router-dom'
 import { useI18n } from '../i18n/I18nProvider'
-import { getLocalizedPath } from '../i18n/urls'
-import { ROUTES } from '../routes'
+import { getLocalizedHashRoute } from '../i18n/urls'
+import { ROUTES, toSectionPath } from '../routes'
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion'
+import { scrollToSection } from '../scrollToSection'
 
 type SectionLinkProps = {
   sectionId: string
@@ -16,29 +17,26 @@ type SectionLinkProps = {
 export default function SectionLink({ sectionId, className, children, onClick }: SectionLinkProps) {
   const location = useLocation()
   const { language } = useI18n()
-  const homePath = getLocalizedPath(language)
+  const sectionPath = toSectionPath(sectionId)
+  const navigateToSection = useLinkClickHandler(sectionPath)
   const prefersReducedMotion = usePrefersReducedMotion()
 
   return (
     <a
-      href={homePath}
+      href={getLocalizedHashRoute(language, sectionPath)}
       className={className}
       onClick={(event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return
+
         onClick?.()
 
         if (location.pathname !== ROUTES.home) {
-          event.preventDefault()
-          window.location.assign(`${homePath}#/?section=${encodeURIComponent(sectionId)}`)
+          navigateToSection(event)
           return
         }
 
         event.preventDefault()
-        requestAnimationFrame(() => {
-          document.getElementById(sectionId)?.scrollIntoView({
-            behavior: prefersReducedMotion ? 'auto' : 'smooth',
-            block: 'start',
-          })
-        })
+        requestAnimationFrame(() => scrollToSection(sectionId, prefersReducedMotion))
       }}
     >
       {children}

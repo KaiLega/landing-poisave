@@ -53,6 +53,9 @@ export default function LanguageSelector({ variant = 'header', isLight = false }
     <div
       ref={rootRef}
       className={`language-selector language-selector--${variant}${isLight ? ' language-selector--light' : ''}${isOpen ? ' is-open' : ''}`}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false)
+      }}
     >
       <button
         ref={buttonRef}

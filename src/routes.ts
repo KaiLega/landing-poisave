@@ -7,5 +7,5 @@ export const ROUTES = {
 } as const
 
 export function toSectionPath(sectionId: string) {
-  return `${ROUTES.home}?section=${sectionId}`
+  return `${ROUTES.home}?section=${encodeURIComponent(sectionId)}`
 }

@@ -60,6 +60,7 @@ export default function Header({ forceSticky = false }: HeaderProps){
       <div className="flex justify-between items-center mx-auto px-4 max-w-6xl h-16">
         <a
           href={getLocalizedPath(language)}
+          id="header-logo"
           className="flex items-center gap-2 font-semibold header-brand"
           onClick={(event) => {
             if (location.pathname !== ROUTES.home) return
