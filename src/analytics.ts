@@ -4,8 +4,13 @@ export const COOKIE_CONSENT_STORAGE_KEY = 'poisave_cookie_consent'
 export const COOKIE_CONSENT_CHANGE_EVENT = 'poisave:cookie-consent-change'
 
 type CookiePreferences = {
-  measurement?: boolean
+  necessary: true
+  experience: boolean
+  measurement: boolean
+  marketing: boolean
 }
+
+const MARKETING_CONSENT_VERSION = 1
 
 declare global {
   interface Window {
@@ -30,24 +35,39 @@ export function isAnalyticsDebugMode() {
   return params.get('ga_debug') === '1' || params.has('gtm_debug')
 }
 
-export function hasMeasurementConsent() {
-  if (isAnalyticsDebugMode()) return true
-
+export function getCookiePreferences(): CookiePreferences {
   const storedConsent = getStoredConsent()
-
-  if (storedConsent === 'accepted') return true
-  if (storedConsent === 'declined' || !storedConsent) return false
+  const defaults: CookiePreferences = {
+    necessary: true,
+    experience: storedConsent === 'accepted',
+    measurement: storedConsent === 'accepted',
+    marketing: false,
+  }
+  if (!storedConsent || storedConsent === 'accepted' || storedConsent === 'declined') return defaults
 
   try {
-    const preferences = JSON.parse(storedConsent) as CookiePreferences
-    return preferences.measurement === true
+    const saved = JSON.parse(storedConsent) as (Partial<CookiePreferences> & { marketingVersion?: number }) | null
+    return {
+      necessary: true,
+      experience: saved?.experience === true,
+      measurement: saved?.measurement === true,
+      marketing: saved?.marketingVersion === MARKETING_CONSENT_VERSION && saved.marketing === true,
+    }
   } catch {
-    return false
+    return defaults
   }
 }
 
-export function notifyCookieConsentChange() {
+export function saveCookiePreferences(preferences: CookiePreferences) {
+  window.localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, JSON.stringify({
+    ...preferences,
+    marketingVersion: MARKETING_CONSENT_VERSION,
+  }))
   window.dispatchEvent(new Event(COOKIE_CONSENT_CHANGE_EVENT))
+}
+
+export function hasMeasurementConsent() {
+  return isAnalyticsDebugMode() || getCookiePreferences().measurement
 }
 
 export function updateAnalyticsConsent(isGranted: boolean) {

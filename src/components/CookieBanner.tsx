@@ -3,7 +3,7 @@ import { Cookie as LinkIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../routes'
 import { useI18n } from '../i18n/I18nProvider'
-import { COOKIE_CONSENT_STORAGE_KEY, notifyCookieConsentChange } from '../analytics'
+import { COOKIE_CONSENT_STORAGE_KEY, getCookiePreferences, saveCookiePreferences } from '../analytics'
 
 export default function CookieBanner(){
   const { copy } = useI18n()
@@ -17,12 +17,7 @@ export default function CookieBanner(){
     measurement: false,
     marketing: false
   })
-  const [prefs, setPrefs] = useState({
-    necessary: true,
-    experience: false,
-    measurement: false,
-    marketing: false
-  })
+  const [prefs, setPrefs] = useState(getCookiePreferences)
   const dialogRef = useRef<HTMLDivElement | null>(null)
   const headingRef = useRef<HTMLHeadingElement | null>(null)
   const badgeRef = useRef<HTMLButtonElement | null>(null)
@@ -107,28 +102,19 @@ export default function CookieBanner(){
     return () => window.cancelAnimationFrame(focusFrame)
   }, [hasLoaded, visible])
 
-  const handleChoice = (value: 'accepted' | 'declined') => {
-    localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, value)
-    setVisible(false)
-    notifyCookieConsentChange()
-  }
-
   const handleSave = () => {
-    localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, JSON.stringify(prefs))
+    saveCookiePreferences(prefs)
     setVisible(false)
-    notifyCookieConsentChange()
   }
 
   const applyAll = (value: boolean) => {
-    setPrefs({
+    saveCookiePreferences({
       necessary: true,
       experience: value,
       measurement: value,
-      marketing: value
+      marketing: value,
     })
-    localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, value ? 'accepted' : 'declined')
     setVisible(false)
-    notifyCookieConsentChange()
   }
 
   if (!visible) {
@@ -139,6 +125,7 @@ export default function CookieBanner(){
         className="bottom-5 left-5 z-[70] fixed bg-slate-900 shadow-lg px-3 py-2 rounded-full font-semibold text-white text-xs uppercase tracking-[0.2em] cookie-badge"
         onClick={() => {
           restoreFocusToBadgeRef.current = true
+          setPrefs(getCookiePreferences())
           setVisible(true)
           setExpanded(false)
         }}
@@ -280,7 +267,7 @@ export default function CookieBanner(){
             </div>
 
             <div className="flex flex-wrap justify-between items-center gap-3 mt-6">
-              <button className="btn-outline btn" onClick={() => handleChoice('declined')}>
+              <button className="btn-outline btn" onClick={() => applyAll(false)}>
                 {t.rejectAll}
               </button>
               <button className="btn btn-primary" onClick={handleSave}>
