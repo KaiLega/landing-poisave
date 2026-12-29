@@ -57,11 +57,14 @@ export type Messages = {
     openMenu: string
     closeMenu: string
     mobileNavigation: string
+    primaryNavigation: string
+    footerNavigation: string
     backToTop: string
     appStoreAlt: string
     googlePlayAlt: string
   }
   cookieBanner: {
+    settings: string
     title: string
     intro: string
     fullPolicy: string
@@ -72,11 +75,9 @@ export type Messages = {
     save: string
     showDetails: string
     hideDetails: string
-    showDescription: string
     alwaysOn: string
     categories: {
       necessary: { label: string; description: string }
-      experience: { label: string; description: string }
       measurement: { label: string; description: string }
       marketing: { label: string; description: string }
     }
@@ -130,6 +131,8 @@ export type Messages = {
       beforeAlt: string
       afterAlt: string
       rangeLabel: string
+      beforeLabel: string
+      afterLabel: string
       closing: string
     }
     collectors: {
@@ -148,6 +151,8 @@ export type Messages = {
       navigationLabel: string
       showLabel: string
       goToLabel: string
+      pauseLabel: string
+      playLabel: string
       slides: {
         src: string
         alt: string
@@ -197,6 +202,11 @@ export type Messages = {
       emailPlaceholder: string
       messageLabel: string
       messagePlaceholder: string
+      privacyNotice: string
+      captchaNotice: string
+      requiredNotice: string
+      requiredError: string
+      emailError: string
       submit: string
       sending: string
       success: string

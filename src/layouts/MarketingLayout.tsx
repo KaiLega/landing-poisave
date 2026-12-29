@@ -2,7 +2,6 @@ import React from 'react'
 import { Outlet } from 'react-router-dom'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
-import CookieBanner from '../components/CookieBanner'
 import BackToTop from '../components/BackToTop'
 import SkipLink from '../components/SkipLink'
 
@@ -16,7 +15,6 @@ export default function MarketingLayout() {
       </main>
       <Footer />
       <BackToTop />
-      <CookieBanner />
     </div>
   )
 }

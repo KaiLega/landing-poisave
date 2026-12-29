@@ -28,31 +28,29 @@ const en: Messages = {
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
     mobileNavigation: 'Mobile navigation',
+    primaryNavigation: 'Main navigation',
+    footerNavigation: 'Footer navigation',
     backToTop: 'Back to top',
     appStoreAlt: 'Download on the App Store',
     googlePlayAlt: 'Get it on Google Play',
   },
   cookieBanner: {
+    settings: 'Cookie settings',
     title: 'Your privacy preferences',
-    intro: 'This panel allows you to express preferences related to the processing of your personal information. You can review and update your choices at any time using the dedicated link. To refuse consent for the processing activities described below, disable individual toggles or use the “Reject all” button and confirm to save your choices.',
+    intro: 'This site saves your cookie choices. With your consent, Google Analytics 4 measures site usage and the Meta Pixel measures campaigns on Facebook and Instagram. You can reject optional tracking or choose what to enable. You can change your choice at any time using the Cookie button.',
     fullPolicy: 'View full Cookie Policy',
     trackingTitle: 'Your preferences for tracking technologies',
-    trackingIntro: 'The options in this section let you customize your consent for any tracking technology used for the purposes described below. For more information on how these tools work, refer to the cookie policy. Refusing consent for a specific purpose may make related features unavailable.',
+    trackingIntro: 'Measurement and marketing are optional and can be enabled separately.',
     rejectAll: 'Reject all',
     acceptAll: 'Accept all',
     save: 'Save and continue',
     showDetails: 'Show details',
     hideDetails: 'Hide details',
-    showDescription: 'Show description',
     alwaysOn: 'Always on',
     categories: {
       necessary: {
         label: 'Necessary',
         description: 'Essential cookies required for the site to function and to store preferences.',
-      },
-      experience: {
-        label: 'Experience',
-        description: 'Cookies that improve the user experience, such as language and UI preferences.',
       },
       measurement: {
         label: 'Measurement',
@@ -75,12 +73,14 @@ const en: Messages = {
       sections: [
         {
           title: '1. Data Controller',
-          paragraphs: ['Yuga Web, Italy, is the data controller for the processing described in this policy. Contact: info@yugaweb.com.'],
+          paragraphs: ['Kaichi Yu, operating as Yuga Web, is the data controller. Privacy contact: info@yugaweb.com.'],
         },
         {
           title: '2. Data We Collect',
           paragraphs: ['We collect only the data needed to provide, secure and improve PoiSave. The categories may include:'],
           subsections: [
+            { title: 'Contact and form security', paragraphs: ['When you contact us, we process your name, email address and message to reply. When you submit the form, Google reCAPTCHA processes technical browser and request signals to detect spam and abuse. These fields are required to submit the form. You can also contact us by email.'] },
+            { title: 'Places shared by link', paragraphs: ['If you share a place, the service creates a copy with its title, category and coordinates and, where available, city, address and price. Anyone with the link can access this data for 30 days after the link is created. At expiry, the copy in Firestore is scheduled for automatic deletion, which usually takes place within 24 hours.'] },
             { title: 'Account Data', bullets: ['Email address', 'Profile name', 'Authentication provider, such as Email, Apple or Google'] },
             { title: 'User Content', bullets: ['Saved places (POIs), including title, category, description, address and coordinates', 'Links to social posts or web pages that you choose to save', 'Optional notes, price information, tags or personal descriptions'] },
             { title: 'Preferences', bullets: ['Language, theme and app settings', 'Cookie and consent choices'] },
@@ -105,6 +105,8 @@ const en: Messages = {
           title: '3. Purposes and Legal Bases',
           paragraphs: ['If you are in the European Economic Area, we rely on the following legal bases:'],
           bullets: [
+            'We use contact data for our legitimate interests in responding and protecting the form against abuse or, where the request concerns a contract, to take pre-contractual steps at your request.',
+            'Optional website measurement with Google Analytics 4 and campaign measurement with the Meta Pixel rely on your consent. You can change or withdraw it using the Cookie button.',
             'Contract: to provide the service, save places, manage accounts and deliver paid features.',
             'Legitimate interest: to secure the service, prevent abuse, debug issues and improve product performance.',
             'Consent: for marketing communications and personalized advertising where consent is required. Users can manage their advertising privacy choices through the options available in the app.',
@@ -116,6 +118,8 @@ const en: Messages = {
           title: '4. Data Sharing',
           paragraphs: ['We do not sell your personal data. We may share data with trusted providers only when necessary to operate PoiSave:'],
           bullets: [
+            'Aruba provides the mailbox that receives messages sent through the contact form.',
+            'Google Analytics 4 measures website usage when you enable measurement. When you submit the contact form, its provider Google processes reCAPTCHA customer data on our behalf to help prevent spam and abuse.',
             'Firebase / Google: authentication, cloud database, app usage analytics and related infrastructure services, including Google Analytics for Firebase.',
             'Google Places API: place information and map-related data.',
             'Apple Sign-In and Google Sign-In: authentication.',
@@ -127,15 +131,17 @@ const en: Messages = {
         {
           title: '5. Data Retention',
           bullets: [
+            'Messages sent through the contact form are currently stored in the mailbox indefinitely.',
             'Account and saved place data is retained until account deletion or until it is no longer needed to provide the service.',
             'Local device data remains until you delete it or uninstall the app.',
-            'Analytics and diagnostic data is retained according to the configured retention settings and the applicable retention policies of our service providers. We retain this data only for as long as necessary for the purposes described in this policy.',
+            'For Google Analytics 4 on the website and Google Analytics for Firebase in the app, the retention settings for detailed data are 2 months for event data and 14 months for user data.',
+            'Diagnostic data is retained according to the configured settings and applicable provider policies, for as long as needed for the purposes described in this policy.',
             'Some information may be retained temporarily for legal, security, fraud-prevention or accounting reasons.',
           ],
         },
         {
           title: '6. International Transfers',
-          paragraphs: ['Some providers may process data outside the European Economic Area. Where required, we rely on appropriate safeguards such as standard contractual clauses or equivalent legal mechanisms.'],
+          paragraphs: ['You can ask for information about the applicable safeguards and how to obtain a copy at info@yugaweb.com.', 'Some providers may process data outside the European Economic Area. Where required, we rely on appropriate safeguards such as standard contractual clauses or equivalent legal mechanisms.'],
         },
         {
           title: '7. Your Rights',
@@ -196,13 +202,13 @@ const en: Messages = {
       sections: [
         { title: '1. What Are Cookies?', paragraphs: ['Cookies are small text files stored on your device when you visit a website. Similar technologies may include local storage, pixels or tags. They help the website function, remember preferences and understand usage.'] },
         { title: '2. Cookies We Use', subsections: [
-          { title: 'Essential cookies', paragraphs: ['Required for the website to function and to remember cookie preferences. They cannot be disabled through our banner.'] },
-          { title: 'Preference cookies', paragraphs: ['Used to remember choices such as language or interface preferences.'] },
-          { title: 'Analytics cookies', paragraphs: ['We may use Google Analytics 4 to understand aggregated website usage and improve performance. Analytics cookies are used only after consent where required.'] },
-          { title: 'Advertising cookies', paragraphs: ['With your marketing consent, the Meta Pixel records page views on this website and may use advertising cookies to measure campaigns on Facebook and Instagram. You can withdraw consent using the cookie settings.'] },
+          { title: 'Local storage', paragraphs: ['The site uses your browser’s local storage to remember your cookie choices until you change them or clear site data. If you open a shared place, the browser may keep a local copy that can be reused until the link expires.'] },
+          { title: 'Measurement (Google Analytics 4)', paragraphs: ['Google Analytics 4 loads after you consent to Measurement. It may use cookies such as _ga and _ga_RPWMWDJM7T to distinguish browsers and maintain session state. Google documents a default lifetime of two years, subject to service settings and browser limits.'] },
+          { title: 'Marketing (Meta Pixel)', paragraphs: ['After you consent to Marketing, the Meta Pixel sends page-view events to measure Facebook and Instagram campaigns. It may use _fbp and, when a Meta click identifier is available, _fbc.'] },
+          { title: 'Contact form security', paragraphs: ['Google reCAPTCHA loads when you submit the contact form to prevent spam and abuse. The service may use the _grecaptcha cookie.'] },
         ] },
         { title: '3. Managing Preferences', paragraphs: ['You can update cookie preferences at any time using the cookie badge in the bottom-left corner of the website. You can also block or delete cookies through your browser settings.'] },
-        { title: '4. Third-Party Services', paragraphs: ['If enabled with your consent, Google Analytics may process usage data according to Google’s privacy and cookie policies.', 'With marketing consent, Meta receives page view and browser data to measure advertising campaigns.'] },
+        { title: '4. Third-Party Services', paragraphs: ['Google Privacy Policy https://policies.google.com/privacy', 'Meta Privacy Policy https://www.facebook.com/privacy/policy/'] },
         { title: '5. Contact', paragraphs: ['For questions about this Cookie Policy, contact info@yugaweb.com.'] },
       ],
     },
@@ -292,6 +298,8 @@ const en: Messages = {
       beforeAlt: 'Scattered saved places from Instagram and TikTok before using PoiSave',
       afterAlt: 'Organized map with saved places using PoiSave app',
       rangeLabel: 'Compare before and after PoiSave',
+      beforeLabel: 'Show before',
+      afterLabel: 'Show after',
       closing: 'Never lose a place you saved on social media again.',
     },
     collectors: {
@@ -317,6 +325,8 @@ Restaurant with a view of the Colosseum, great for date nights or solo dinners. 
       navigationLabel: 'App preview navigation',
       showLabel: 'Show',
       goToLabel: 'Go to app preview',
+      pauseLabel: 'Pause slideshow',
+      playLabel: 'Play slideshow',
       slides: [
         {
           src: '/img/intro/intro1.png',
@@ -413,6 +423,11 @@ Restaurant with a view of the Colosseum, great for date nights or solo dinners. 
       emailPlaceholder: 'you@example.com',
       messageLabel: 'Message',
       messagePlaceholder: 'How can we help?',
+      privacyNotice: 'Yuga Web uses your name, email and message to respond to your request.',
+      captchaNotice: 'Google reCAPTCHA protects the form from spam and abuse.',
+      requiredNotice: 'All fields are required.',
+      requiredError: 'Complete this field.',
+      emailError: 'Enter an email address such as name@example.com.',
       submit: 'Send message',
       sending: 'Sending...',
       success: 'Message sent. We will get back to you soon.',

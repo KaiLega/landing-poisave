@@ -6,8 +6,9 @@ export function scrollToSection(sectionId: string, prefersReducedMotion: boolean
   if (!focusTarget.hasAttribute('tabindex')) focusTarget.tabIndex = -1
   focusTarget.focus({ preventScroll: true })
 
+  const headerHeight = document.querySelector<HTMLElement>('.site-header')?.offsetHeight ?? 0
   window.scrollTo({
-    top: window.scrollY + section.getBoundingClientRect().top,
+    top: window.scrollY + section.getBoundingClientRect().top - headerHeight,
     behavior: prefersReducedMotion ? 'instant' : 'smooth',
   })
 }

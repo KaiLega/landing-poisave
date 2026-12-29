@@ -33,19 +33,10 @@ export default function LanguageSelector({ variant = 'header', isLight = false }
       }
     }
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOpen(false)
-        buttonRef.current?.focus()
-      }
-    }
-
     document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
 
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
     }
   }, [isOpen])
 
@@ -55,6 +46,13 @@ export default function LanguageSelector({ variant = 'header', isLight = false }
       className={`language-selector language-selector--${variant}${isLight ? ' language-selector--light' : ''}${isOpen ? ' is-open' : ''}`}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false)
+      }}
+      onKeyDown={(event) => {
+        if (!isOpen || event.key !== 'Escape') return
+        event.preventDefault()
+        event.stopPropagation()
+        setIsOpen(false)
+        buttonRef.current?.focus()
       }}
     >
       <button

@@ -1,0 +1,52 @@
+import { launch } from 'chrome-launcher'
+import lighthouse from 'lighthouse'
+import { chromium } from '@playwright/test'
+import { writeFile } from 'node:fs/promises'
+import { preview } from 'vite'
+
+const server = await preview({
+  build: { outDir: process.env.AUDIT_BUILD_DIR ?? 'dist' },
+  preview: { host: '127.0.0.1', port: 4176 },
+})
+const origin = `http://127.0.0.1:${server.httpServer.address().port}`
+const routes = ['/', '/it/', '/fr/#/privacy-policy', '/es/#/terms-of-use', '/de/#/cookie-policy', '/#/delete-account', '/404.html', '/p/AbCdEf123456']
+const results = []
+let chrome
+
+try {
+  chrome = await launch({
+    chromePath: process.env.AUDIT_CHROME_PATH,
+    chromeFlags: ['--headless=new', '--disable-gpu', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
+  })
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${chrome.port}`)
+  const context = browser.contexts()[0]
+  const page = await context.newPage()
+  await page.goto(origin)
+  await page.evaluate(() => localStorage.setItem('poisave_cookie_consent', 'declined'))
+  await page.close()
+
+  for (const formFactor of ['desktop', 'mobile']) {
+    for (const path of routes) {
+      const { lhr } = await lighthouse(origin + path, {
+        port: chrome.port,
+        onlyCategories: ['accessibility'],
+        formFactor,
+        screenEmulation: formFactor === 'desktop'
+          ? { mobile: false, width: 1440, height: 900, deviceScaleFactor: 1, disabled: false }
+          : { mobile: true, width: 390, height: 844, deviceScaleFactor: 2, disabled: false },
+        disableStorageReset: true,
+        throttlingMethod: 'provided',
+        logLevel: 'error',
+      })
+      if (lhr.runtimeError) throw new Error(`${path}: ${lhr.runtimeError.message}`)
+      const score = lhr.categories.accessibility.score
+      const failures = Object.values(lhr.audits).filter(({ score }) => score === 0).map(({ id }) => id)
+      results.push({ path, formFactor, score, failures })
+    }
+  }
+} finally {
+  await chrome?.kill()
+  await new Promise((resolve) => server.httpServer.close(resolve))
+  console.log(JSON.stringify(results, null, 2))
+  if (process.env.AUDIT_RESULTS) await writeFile(process.env.AUDIT_RESULTS, JSON.stringify(results, null, 2))
+}

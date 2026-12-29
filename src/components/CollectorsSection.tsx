@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 import { ArrowRight, Check } from 'lucide-react'
 import SectionLink from './SectionLink'
 import { useI18n } from '../i18n/I18nProvider'
@@ -6,26 +6,6 @@ import { useI18n } from '../i18n/I18nProvider'
 export default function CollectorsSection() {
   const { copy } = useI18n()
   const collectors = copy.home.collectors
-  const typingText = collectors.typingText
-  const [visibleChars, setVisibleChars] = useState(0)
-
-  useEffect(() => {
-    const typingDelay = 24
-    const restartDelay = 2200
-
-    if (visibleChars < typingText.length) {
-      const timer = window.setTimeout(() => {
-        setVisibleChars(current => current + 1)
-      }, typingDelay)
-      return () => window.clearTimeout(timer)
-    }
-
-    const resetTimer = window.setTimeout(() => {
-      setVisibleChars(0)
-    }, restartDelay)
-
-    return () => window.clearTimeout(resetTimer)
-  }, [visibleChars, typingText])
 
   return (
     <section className="section">
@@ -40,7 +20,7 @@ export default function CollectorsSection() {
             decoding="async"
           />
           <div className="collectors-demo__typing" aria-hidden="true">
-            <span className="collectors-demo__typing-text">{typingText.slice(0, visibleChars)}</span>
+            <span className="collectors-demo__typing-text">{collectors.typingText}</span>
           </div>
         </div>
 

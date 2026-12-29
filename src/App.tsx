@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import Analytics from './components/Analytics'
 import ComingSoon from './components/ComingSoon'
 import Seo from './components/Seo'
+import CookieBanner from './components/CookieBanner'
 import { COMING_SOON } from './config'
 import MarketingLayout from './layouts/MarketingLayout'
 import LegalLayout from './layouts/LegalLayout'
@@ -36,6 +37,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
       </Routes>
+      <CookieBanner />
     </>
   )
 }

@@ -5,7 +5,6 @@ export const COOKIE_CONSENT_CHANGE_EVENT = 'poisave:cookie-consent-change'
 
 type CookiePreferences = {
   necessary: true
-  experience: boolean
   measurement: boolean
   marketing: boolean
 }
@@ -16,18 +15,33 @@ declare global {
   interface Window {
     dataLayer?: unknown[]
     gtag?: (...args: unknown[]) => void
-    __poisaveGaInitialized?: boolean
+    [key: `ga-disable-${string}`]: boolean | undefined
   }
 }
 
-let hasLoadedGoogleAnalytics = typeof window !== 'undefined' && window.__poisaveGaInitialized === true
+const GOOGLE_ANALYTICS_DISABLE_KEY = `ga-disable-${GA_MEASUREMENT_ID}` as const
+let script: HTMLScriptElement | undefined
+let scriptLoaded = false
+let initialized = false
+let currentPage: string
+let lastTrackedPage: string | undefined
+let volatileConsent: string | null = null
 
 function getStoredConsent() {
   if (typeof window === 'undefined') return null
-  return window.localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY)
+  if (volatileConsent !== null) return volatileConsent
+  try {
+    return window.localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY)
+  } catch {
+    return null
+  }
 }
 
-export function isAnalyticsDebugMode() {
+export function hasSavedCookiePreferences() {
+  return getStoredConsent() !== null
+}
+
+function isAnalyticsDebugMode() {
   if (typeof window === 'undefined') return false
 
   const params = new URLSearchParams(window.location.search)
@@ -39,7 +53,6 @@ export function getCookiePreferences(): CookiePreferences {
   const storedConsent = getStoredConsent()
   const defaults: CookiePreferences = {
     necessary: true,
-    experience: storedConsent === 'accepted',
     measurement: storedConsent === 'accepted',
     marketing: false,
   }
@@ -49,7 +62,6 @@ export function getCookiePreferences(): CookiePreferences {
     const saved = JSON.parse(storedConsent) as (Partial<CookiePreferences> & { marketingVersion?: number }) | null
     return {
       necessary: true,
-      experience: saved?.experience === true,
       measurement: saved?.measurement === true,
       marketing: saved?.marketingVersion === MARKETING_CONSENT_VERSION && saved.marketing === true,
     }
@@ -59,66 +71,81 @@ export function getCookiePreferences(): CookiePreferences {
 }
 
 export function saveCookiePreferences(preferences: CookiePreferences) {
-  window.localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, JSON.stringify({
+  const consent = JSON.stringify({
     ...preferences,
     marketingVersion: MARKETING_CONSENT_VERSION,
-  }))
+  })
+  try {
+    window.localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, consent)
+    volatileConsent = null
+  } catch {
+    volatileConsent = consent
+  }
   window.dispatchEvent(new Event(COOKIE_CONSENT_CHANGE_EVENT))
 }
 
-export function hasMeasurementConsent() {
-  return isAnalyticsDebugMode() || getCookiePreferences().measurement
-}
+function loadGoogleAnalytics() {
+  if (script) return
 
-export function updateAnalyticsConsent(isGranted: boolean) {
-  if (!window.gtag) return
-
-  window.gtag('consent', 'update', {
-    analytics_storage: isGranted ? 'granted' : 'denied',
-  })
-}
-
-export function loadGoogleAnalytics() {
-  if (!GA_MEASUREMENT_ID || hasLoadedGoogleAnalytics) return
-
-  hasLoadedGoogleAnalytics = true
-  window.__poisaveGaInitialized = true
   window.dataLayer = window.dataLayer ?? []
-  window.gtag = (...args: unknown[]) => {
-    window.dataLayer?.push(args)
+  window.gtag = function () {
+    // Keep the command format used by the Google tag snippet.
+    // eslint-disable-next-line prefer-rest-params
+    window.dataLayer?.push(arguments)
   }
 
-  const existingScript = document.querySelector(`script[src="https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}"]`)
-
-  if (!existingScript) {
-    const script = document.createElement('script')
-    script.async = true
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`
-    document.head.appendChild(script)
-  }
-
-  window.gtag('js', new Date())
-  window.gtag('consent', 'default', {
-    analytics_storage: 'denied',
-    ad_storage: 'denied',
-    ad_user_data: 'denied',
-    ad_personalization: 'denied',
-  })
-  window.gtag('config', GA_MEASUREMENT_ID, {
-    send_page_view: false,
-  })
+  const element = document.createElement('script')
+  element.async = true
+  element.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`
+  element.addEventListener('load', () => {
+    scriptLoaded = true
+    trackPageView(currentPage)
+  }, { once: true })
+  element.addEventListener('error', () => {
+    element.remove()
+    script = undefined
+  }, { once: true })
+  script = element
+  document.head.appendChild(element)
 }
 
 export function trackPageView(path: string) {
-  if (!hasMeasurementConsent()) {
-    updateAnalyticsConsent(false)
+  if (!GA_MEASUREMENT_ID) return
+  currentPage = path
+  if (!getCookiePreferences().measurement) {
+    window[GOOGLE_ANALYTICS_DISABLE_KEY] = true
+    if (initialized && lastTrackedPage !== undefined) {
+      window.gtag?.('consent', 'update', { analytics_storage: 'denied' })
+    }
+    lastTrackedPage = undefined
     return
   }
 
+  window[GOOGLE_ANALYTICS_DISABLE_KEY] = false
   loadGoogleAnalytics()
-  updateAnalyticsConsent(true)
+  const gtag = window.gtag
+  if (!scriptLoaded || !gtag || lastTrackedPage === path) return
 
-  window.gtag?.('event', 'page_view', {
+  if (!initialized) {
+    gtag('consent', 'default', {
+      analytics_storage: 'granted',
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+    })
+    gtag('js', new Date())
+    gtag('config', GA_MEASUREMENT_ID, {
+      send_page_view: false,
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+    })
+    initialized = true
+  } else if (lastTrackedPage === undefined) {
+    gtag('consent', 'update', { analytics_storage: 'granted' })
+  }
+
+  lastTrackedPage = path
+  gtag('event', 'page_view', {
     page_title: document.title,
     page_location: window.location.href,
     page_path: path,

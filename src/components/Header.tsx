@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import SectionLink from './SectionLink'
@@ -16,6 +16,8 @@ export default function Header({ forceSticky = false }: HeaderProps){
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const mobileMenuId = useId()
+  const headerRef = useRef<HTMLElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
   const { copy, language } = useI18n()
   const location = useLocation()
   const prefersReducedMotion = usePrefersReducedMotion()
@@ -30,14 +32,19 @@ export default function Header({ forceSticky = false }: HeaderProps){
   useEffect(() => {
     if (!isMobileMenuOpen) return undefined
 
-    const closeOnResize = () => {
-      if (window.innerWidth >= 768) {
-        setIsMobileMenuOpen(false)
-      }
+    const layout = window.matchMedia('(min-width: 1100px)')
+    const closeOnResize = (event: MediaQueryListEvent) => {
+      if (event.matches) setIsMobileMenuOpen(false)
     }
-
-    window.addEventListener('resize', closeOnResize)
-    return () => window.removeEventListener('resize', closeOnResize)
+    const handleOutsidePointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) setIsMobileMenuOpen(false)
+    }
+    layout.addEventListener('change', closeOnResize)
+    document.addEventListener('pointerdown', handleOutsidePointer)
+    return () => {
+      layout.removeEventListener('change', closeOnResize)
+      document.removeEventListener('pointerdown', handleOutsidePointer)
+    }
   }, [isMobileMenuOpen])
 
   const items = [
@@ -56,8 +63,20 @@ export default function Header({ forceSticky = false }: HeaderProps){
   }
 
   return (
-    <header className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${showSticky ? 'nav-blur border-b border-white/20' : 'border-b border-transparent bg-transparent'}`}>
-      <div className="flex justify-between items-center mx-auto px-4 max-w-6xl h-16">
+    <header
+      ref={headerRef}
+      className={`site-header fixed top-0 left-0 right-0 z-40 ${showSticky ? 'nav-blur' : 'site-header--resting'}`}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsMobileMenuOpen(false)
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !isMobileMenuOpen) return
+        event.preventDefault()
+        setIsMobileMenuOpen(false)
+        menuButtonRef.current?.focus()
+      }}
+    >
+      <div className="site-header__inner flex justify-between items-center mx-auto px-4 max-w-6xl">
         <a
           href={getLocalizedPath(language)}
           id="header-logo"
@@ -78,7 +97,7 @@ export default function Header({ forceSticky = false }: HeaderProps){
             decoding="async"
           />
         </a>
-        <nav className="hidden md:flex items-center gap-7 font-medium text-base">
+        <nav className="primary-nav items-center font-medium text-base" aria-label={copy.common.primaryNavigation}>
           {items.map(it => (
             <SectionLink
               key={it.sectionId}
@@ -92,6 +111,7 @@ export default function Header({ forceSticky = false }: HeaderProps){
         </nav>
         <SectionLink sectionId="download" className={`btn header-cta ${showSticky ? 'btn-primary' : 'btn-glass text-white'}`}>{copy.nav.getApp}</SectionLink>
         <button
+          ref={menuButtonRef}
           type="button"
           className={`mobile-menu-button ${showSticky ? 'mobile-menu-button--sticky' : 'mobile-menu-button--resting'}`}
           aria-label={isMobileMenuOpen ? copy.common.closeMenu : copy.common.openMenu}
@@ -103,8 +123,8 @@ export default function Header({ forceSticky = false }: HeaderProps){
         </button>
       </div>
 
-      {isMobileMenuOpen && (
-        <div id={mobileMenuId} className="mobile-nav md:hidden">
+        <div id={mobileMenuId} className="mobile-nav" hidden={!isMobileMenuOpen}>
+          {isMobileMenuOpen && (
           <nav className="mobile-nav__panel" aria-label={copy.common.mobileNavigation}>
             {items.map((item) => (
               <SectionLink
@@ -120,8 +140,8 @@ export default function Header({ forceSticky = false }: HeaderProps){
               <LanguageSelector variant="footer" />
             </div>
           </nav>
+          )}
         </div>
-      )}
     </header>
   )
 }

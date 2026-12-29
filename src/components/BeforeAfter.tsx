@@ -1,74 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider'
-import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion'
 
 export default function BeforeAfterSection() {
   const [position, setPosition] = useState(50)
-  const sectionRef = useRef<HTMLElement | null>(null)
-  const hasAnimatedRef = useRef(false)
   const { copy } = useI18n()
   const beforeAfter = copy.home.beforeAfter
-  const prefersReducedMotion = usePrefersReducedMotion()
-
-  const snapToNearest = () => {
-    if (position < 25) {
-        setPosition(0)
-        return
-    }
-
-    if (position > 75) {
-        setPosition(100)
-        return
-    }
-
-    setPosition(50)
-  }
-
-  useEffect(() => {
-    if (prefersReducedMotion) {
-      setPosition(50)
-      return undefined
-    }
-
-    const section = sectionRef.current
-    if (!section) return
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting || hasAnimatedRef.current) return
-
-        hasAnimatedRef.current = true
-
-        let dir = 1
-        let current = 50
-
-        const interval = window.setInterval(() => {
-          current += dir * 0.5
-
-          if (current > 65 || current < 35) {
-            dir *= -1
-          }
-
-          setPosition(current)
-        }, 30)
-
-        window.setTimeout(() => {
-          window.clearInterval(interval)
-          setPosition(50)
-        }, 2200)
-      },
-      {
-        threshold: 0.35,
-      },
-    )
-
-    observer.observe(section)
-
-    return () => observer.disconnect()
-  }, [prefersReducedMotion])
 
   return (
-    <section ref={sectionRef} className="section">
+    <section className="section">
       <div className="mx-auto px-4 max-w-6xl">
         <div className="section-copy section-copy--center">
           <span className="section-kicker">{beforeAfter.kicker}</span>
@@ -102,7 +41,7 @@ export default function BeforeAfterSection() {
             />
           </div>
 
-          <div className="before-after__handle" style={{ left: `${position}%` }}>
+          <div className="before-after__handle" aria-hidden="true" style={{ left: `${position}%` }}>
             <span>↔</span>
           </div>
 
@@ -113,10 +52,17 @@ export default function BeforeAfterSection() {
             max="100"
             value={position}
             onChange={(event) => setPosition(Number(event.target.value))}
-            onMouseUp={snapToNearest}
-            onTouchEnd={snapToNearest}
             aria-label={beforeAfter.rangeLabel}
           />
+        </div>
+
+        <div className="before-after__actions">
+          <button type="button" className="btn btn-outline" aria-pressed={position === 0} onClick={() => setPosition(0)}>
+            {beforeAfter.beforeLabel}
+          </button>
+          <button type="button" className="btn btn-outline" aria-pressed={position === 100} onClick={() => setPosition(100)}>
+            {beforeAfter.afterLabel}
+          </button>
         </div>
 
         <p className="before-after__closing">

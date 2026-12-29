@@ -20,8 +20,12 @@ export default function BackToTop() {
     <button
       type="button"
       className={`back-to-top${isVisible ? ' is-visible' : ''}`}
+      hidden={!isVisible}
       aria-label={copy.common.backToTop}
-      onClick={() => window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' })}
+      onClick={() => {
+        document.getElementById('header-logo')?.focus({ preventScroll: true })
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'instant' : 'smooth' })
+      }}
     >
       <ArrowUp className="w-5 h-5" aria-hidden="true" />
     </button>

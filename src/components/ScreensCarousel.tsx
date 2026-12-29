@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import React, { useEffect, useId, useState } from 'react'
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion'
 
@@ -17,25 +17,29 @@ function wrapIndex(index: number, length: number) {
 
 export default function ScreensCarousel({ slides }: { slides: Slide[] }) {
   const [active, setActive] = useState(0)
+  const [rotationPaused, setRotationPaused] = useState<boolean | null>(null)
   const [isHovered, setIsHovered] = useState(false)
   const [hasFocusWithin, setHasFocusWithin] = useState(false)
-  const [touchStartX, setTouchStartX] = useState<number | null>(null)
+  const [touchStart, setTouchStart] = useState<{ x: number; y: number } | null>(null)
+  const headingId = useId()
   const { copy } = useI18n()
   const carousel = copy.home.carousel
   const activeSlide = slides[active]
   const prefersReducedMotion = usePrefersReducedMotion()
-  const isPaused = isHovered || hasFocusWithin || prefersReducedMotion
+  const userPaused = rotationPaused ?? prefersReducedMotion
+  const isPaused = userPaused || isHovered || hasFocusWithin
 
   const goToPrevious = () => setActive((current) => wrapIndex(current - 1, slides.length))
   const goToNext = () => setActive((current) => wrapIndex(current + 1, slides.length))
 
   const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
-    if (touchStartX === null) return
+    if (touchStart === null) return
 
-    const deltaX = event.changedTouches[0].clientX - touchStartX
-    const swipeThreshold = 44
+    const touch = event.changedTouches[0]
+    const deltaX = touch.clientX - touchStart.x
+    const deltaY = touch.clientY - touchStart.y
 
-    if (Math.abs(deltaX) >= swipeThreshold) {
+    if (Math.abs(deltaX) >= 44 && Math.abs(deltaX) > Math.abs(deltaY)) {
       if (deltaX > 0) {
         goToPrevious()
       } else {
@@ -43,7 +47,7 @@ export default function ScreensCarousel({ slides }: { slides: Slide[] }) {
       }
     }
 
-    setTouchStartX(null)
+    setTouchStart(null)
   }
 
   useEffect(() => {
@@ -57,8 +61,9 @@ export default function ScreensCarousel({ slides }: { slides: Slide[] }) {
   }, [isPaused, slides.length])
 
   return (
-    <div
+    <section
       className="screenshots-shell"
+      aria-labelledby={headingId}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onFocusCapture={() => setHasFocusWithin(true)}
@@ -67,12 +72,12 @@ export default function ScreensCarousel({ slides }: { slides: Slide[] }) {
           setHasFocusWithin(false)
         }
       }}
-      onTouchStart={(event) => setTouchStartX(event.touches[0].clientX)}
+      onTouchStart={(event) => setTouchStart({ x: event.touches[0].clientX, y: event.touches[0].clientY })}
       onTouchEnd={handleTouchEnd}
-      onTouchCancel={() => setTouchStartX(null)}
+      onTouchCancel={() => setTouchStart(null)}
     >
       <div className="carousel-copy--top carousel-copy">
-        <h2 className="heading">{carousel.heading}</h2>
+        <h2 id={headingId} className="heading">{carousel.heading}</h2>
         <br />
         <span className="carousel-copy__eyebrow">{activeSlide.eyebrow}</span>
         <h3 className="carousel-copy__title">{activeSlide.title}</h3>
@@ -84,11 +89,11 @@ export default function ScreensCarousel({ slides }: { slides: Slide[] }) {
           return (
             <button
               type="button"
-              key={`${slide.src}-${offset}`}
+              key={slide.src}
               className="carousel-slide"
               data-offset={offset}
               onClick={() => setActive(wrapIndex(active + offset, slides.length))}
-              aria-label={`${carousel.showLabel} ${slide.title}`}
+              aria-label={`${carousel.showLabel} ${slide.title}. ${slide.alt}`}
               aria-current={offset === 0 ? 'true' : undefined}
             >
               <img
@@ -107,6 +112,9 @@ export default function ScreensCarousel({ slides }: { slides: Slide[] }) {
       <div className="carousel-copy--bottom carousel-copy">
         <p className="carousel-copy__description">{activeSlide.description}</p>
       </div>
+      <p className="sr-only" aria-live={isPaused ? 'polite' : 'off'} aria-atomic="true">
+        {`${active + 1} / ${slides.length}. ${activeSlide.title}`}
+      </p>
 
       <div className="carousel-controls">
         <button
@@ -118,7 +126,7 @@ export default function ScreensCarousel({ slides }: { slides: Slide[] }) {
           <ChevronLeft className="w-5 h-5" />
         </button>
 
-        <div className="carousel-dots" aria-label={carousel.navigationLabel}>
+        <div className="carousel-dots" role="group" aria-label={carousel.navigationLabel}>
           {slides.map((slide, index) => (
             <button
               key={slide.src}
@@ -126,6 +134,7 @@ export default function ScreensCarousel({ slides }: { slides: Slide[] }) {
               className={`carousel-dot${index === active ? ' is-active' : ''}`}
               onClick={() => setActive(index)}
               aria-label={`${carousel.goToLabel} ${index + 1}`}
+              aria-current={index === active ? 'true' : undefined}
             />
           ))}
         </div>
@@ -138,7 +147,15 @@ export default function ScreensCarousel({ slides }: { slides: Slide[] }) {
         >
           <ChevronRight className="w-5 h-5" />
         </button>
+        <button
+          type="button"
+          className="carousel-rotation"
+          aria-label={userPaused ? carousel.playLabel : carousel.pauseLabel}
+          onClick={() => setRotationPaused(!userPaused)}
+        >
+          {userPaused ? <Play aria-hidden="true" size={18} /> : <Pause aria-hidden="true" size={18} />}
+        </button>
       </div>
-    </div>
+    </section>
   )
 }

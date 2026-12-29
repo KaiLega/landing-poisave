@@ -46,7 +46,7 @@ export default function Footer(){
           </div>
         </div>
 
-        <div className="footer-nav">
+        <nav className="footer-nav" aria-label={copy.common.footerNavigation}>
           <div className="footer-nav__links">
             <div className="footer-links">
               <SectionLink sectionId="how-it-works">{copy.nav.howItWorks}</SectionLink>
@@ -63,7 +63,7 @@ export default function Footer(){
           </div>
 
           <LanguageSelector variant="footer" />
-        </div>
+        </nav>
       </div>
     </footer>
   )

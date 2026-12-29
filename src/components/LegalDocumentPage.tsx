@@ -7,6 +7,7 @@ import { LEGAL_LAST_UPDATED } from '../config'
 
 type LegalDocumentPageProps = {
   legalDocument: LegalDocument
+  updatedOn?: string
 }
 
 const dateLocales = {
@@ -18,7 +19,7 @@ const dateLocales = {
 } as const
 
 function renderText(text: string) {
-  const parts = text.split(/(info@yugaweb\.com|support@yugaweb\.com|\/delete-account|https:\/\/poisave\.com\/#\/delete-account|https:\/\/www\.apple\.com\/legal\/internet-services\/itunes\/dev\/stdeula\/)/g)
+  const parts = text.split(/(info@yugaweb\.com|support@yugaweb\.com|\/delete-account|https:\/\/poisave\.com\/#\/delete-account|https:\/\/www\.apple\.com\/legal\/internet-services\/itunes\/dev\/stdeula\/|https:\/\/policies\.google\.com\/privacy|https:\/\/www\.facebook\.com\/privacy\/policy\/)/g)
 
   return parts.map((part, index) => {
     if (part === 'info@yugaweb.com' || part === 'support@yugaweb.com') {
@@ -49,13 +50,13 @@ function renderText(text: string) {
   })
 }
 
-export default function LegalDocumentPage({ legalDocument }: LegalDocumentPageProps) {
+export default function LegalDocumentPage({ legalDocument, updatedOn = LEGAL_LAST_UPDATED }: LegalDocumentPageProps) {
   const { copy, language } = useI18n()
   const lastUpdated = new Intl.DateTimeFormat(dateLocales[language], {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-  }).format(new Date(`${LEGAL_LAST_UPDATED}T00:00:00`))
+  }).format(new Date(`${updatedOn}T00:00:00`))
 
   return (
     <section className="bg-slate-50 min-h-[70vh] section">

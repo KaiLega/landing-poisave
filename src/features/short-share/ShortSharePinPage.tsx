@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, Download, LoaderCircle, MapPin, Navigation } from 'lucide-react'
 import {
   createMapUrl,
@@ -64,8 +64,19 @@ function ValidLink({
   storage: Storage
 }) {
   const [view, setView] = useState<ViewState>({ status: 'ready' })
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const actionRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    document.title = view.status === 'resolved' ? `${view.pin.title} | PoiSave`
+      : view.status === 'unavailable' ? 'Link scaduto | PoiSave'
+      : 'Un POI è stato condiviso con te | PoiSave'
+    if (view.status === 'resolved' || view.status === 'unavailable') headingRef.current?.focus()
+    if (view.status === 'error') actionRef.current?.focus()
+  }, [view])
 
   const handleResolve = async () => {
+    if (view.status === 'loading') return
     setView({ status: 'loading' })
 
     try {
@@ -86,8 +97,10 @@ function ValidLink({
     }
   }
 
-  if (view.status === 'resolved') return <ResolvedPin pin={view.pin} />
-  if (view.status === 'unavailable') return <ExpiredLink />
+  if (view.status === 'resolved') return <ResolvedPin pin={view.pin} headingRef={headingRef} />
+  if (view.status === 'unavailable') return <ExpiredLink headingRef={headingRef} />
+  const hasError = view.status === 'error'
+  const isLoading = view.status === 'loading'
 
   return (
     <PageFrame labelledBy="short-share-title">
@@ -97,46 +110,41 @@ function ValidLink({
       <span className="share-pin-kicker">Condiviso con PoiSave</span>
       <h1 id="short-share-title">Un POI è stato condiviso con te</h1>
 
-      {view.status === 'error' ? (
-        <div className="share-pin-status" role="alert">
-          <p>Non è stato possibile recuperare il luogo. Controlla la connessione e riprova.</p>
-          <button type="button" className="btn btn-primary" onClick={handleResolve}>
-            Riprova
-          </button>
-        </div>
-      ) : (
-        <>
-          <p className="share-pin-message">Aprilo con PoiSave e salvalo sulla tua mappa.</p>
-          <button
-            type="button"
-            className="btn btn-primary share-pin-view-button"
-            onClick={handleResolve}
-            disabled={view.status === 'loading'}
-          >
-            {view.status === 'loading' ? (
-              <>
-                <LoaderCircle className="share-pin-spinner" aria-hidden="true" />
-                Caricamento…
-              </>
-            ) : 'Apri in PoiSave'}
-          </button>
-          <p className="share-pin-privacy-note">
-            Il contenuto condiviso è una copia immutabile. Il link resta attivo per 30 giorni e i dettagli vengono richiesti solo dopo la tua conferma.
+      <p className="share-pin-message" hidden={hasError}>Aprilo con PoiSave e salvalo sulla tua mappa.</p>
+      <div role="alert">
+        {hasError && (
+          <p className="share-pin-status" id="share-pin-error">
+            Non è stato possibile recuperare il luogo. Controlla la connessione e riprova.
           </p>
-        </>
-      )}
+        )}
+      </div>
+      <button
+        ref={actionRef}
+        type="button"
+        className="btn btn-primary share-pin-view-button"
+        onClick={handleResolve}
+        aria-disabled={isLoading || undefined}
+        aria-describedby={hasError ? 'share-pin-error' : undefined}
+      >
+        {isLoading && <LoaderCircle className="share-pin-spinner" aria-hidden="true" />}
+        {hasError ? 'Riprova' : isLoading ? 'Caricamento…' : 'Apri in PoiSave'}
+      </button>
+      <p className="sr-only" role="status">{isLoading ? 'Caricamento…' : ''}</p>
+      <p className="share-pin-privacy-note" hidden={hasError}>
+        Il contenuto condiviso è una copia immutabile. Il link resta attivo per 30 giorni e i dettagli vengono richiesti solo dopo la tua conferma.
+      </p>
     </PageFrame>
   )
 }
 
-function ResolvedPin({ pin }: { pin: SharedPin }) {
+function ResolvedPin({ pin, headingRef }: { pin: SharedPin; headingRef: React.RefObject<HTMLHeadingElement> }) {
   return (
     <PageFrame labelledBy="resolved-pin-title">
       <div className="share-pin-card__icon" aria-hidden="true">
         <MapPin />
       </div>
       <span className="share-pin-kicker">Condiviso con PoiSave</span>
-      <h1 id="resolved-pin-title">{pin.title}</h1>
+      <h1 id="resolved-pin-title" ref={headingRef} tabIndex={-1}>{pin.title}</h1>
       <p className="share-pin-category">{formatCategory(pin.categoryId)}</p>
 
       {pin.city && <p className="share-pin-city">{pin.city}</p>}
@@ -165,6 +173,10 @@ function ResolvedPin({ pin }: { pin: SharedPin }) {
 }
 
 function InvalidLink() {
+  useEffect(() => {
+    document.title = 'Link non valido | PoiSave'
+  }, [])
+
   return (
     <PageFrame labelledBy="invalid-link-title" invalid>
       <span className="share-pin-kicker">Link non valido</span>
@@ -175,11 +187,11 @@ function InvalidLink() {
   )
 }
 
-function ExpiredLink() {
+function ExpiredLink({ headingRef }: { headingRef: React.RefObject<HTMLHeadingElement> }) {
   return (
     <PageFrame labelledBy="expired-link-title" invalid>
       <span className="share-pin-kicker">Link scaduto</span>
-      <h1 id="expired-link-title">Questo link non è più disponibile.</h1>
+      <h1 id="expired-link-title" ref={headingRef} tabIndex={-1}>Questo link non è più disponibile.</h1>
       <HomeLink />
     </PageFrame>
   )
@@ -214,17 +226,17 @@ function PageFrame({
   children: ReactNode
 }) {
   return (
-    <main className="share-pin-page">
+    <div className="share-pin-page">
       <header className="share-pin-header">
         <a href="/" aria-label="Vai alla home di PoiSave">
           <img src="/img/logo.png" alt="PoiSave" />
         </a>
       </header>
-      <section className="share-pin-shell" aria-labelledby={labelledBy}>
+      <main className="share-pin-shell" aria-labelledby={labelledBy}>
         <article className={`share-pin-card${invalid ? ' share-pin-card--invalid' : ''}`}>
           {children}
         </article>
-      </section>
-    </main>
+      </main>
+    </div>
   )
 }
