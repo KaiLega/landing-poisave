@@ -9,6 +9,7 @@ const server = process.env.AUDIT_ORIGIN ? null : await preview({
 const origin = server ? `http://127.0.0.1:${server.httpServer.address().port}` : new URL(process.env.AUDIT_ORIGIN).origin
 const sharePath = '/p/AbCdEf123456'
 const scope = process.env.AUDIT_CONTRAST_SCOPE ?? 'home'
+const theme = process.env.AUDIT_THEME === 'high' ? 'high' : 'standard'
 const mapTargets = [
   ['Map showcase label', '.goal-band__content > .section-kicker'],
   ['Map showcase title', '.goal-band__content > .heading'],
@@ -48,7 +49,10 @@ try {
     const context = await browser.newContext({
       viewport: { width, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce',
     })
-    await context.addInitScript(() => localStorage.setItem('poisave_cookie_consent', 'declined'))
+    await context.addInitScript((theme) => {
+      localStorage.setItem('poisave_cookie_consent', 'declined')
+      localStorage.setItem('poisave_contrast', theme)
+    }, theme)
     await context.route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
     const page = await context.newPage()
     const path = {

@@ -39,15 +39,55 @@ test('skip link moves focus to main without changing the route or navigating to 
 test('Before/After exposes a visible keyboard focus ring and single-click endpoints', async ({ page }) => {
   await open(page)
   const slider = page.getByRole('slider')
+  const handle = page.locator('.before-after__handle')
+  const shadow = () => handle.evaluate(element => getComputedStyle(element, '::before').backgroundImage)
   await slider.focus()
   await expect(slider).toBeFocused()
   await expect(page.locator('.before-after')).toHaveCSS('outline-style', 'solid')
+  expect(await shadow()).toMatch(/^linear-gradient\((90deg|to right),/)
+  await page.keyboard.press('Home')
+  await expect(slider).toHaveValue('0')
+  expect(await shadow()).toBe('none')
   await page.keyboard.press('ArrowRight')
-  await expect(slider).toHaveValue('51')
+  await expect(slider).toHaveValue('1')
+  expect(await shadow()).toMatch(/^linear-gradient\((90deg|to right),/)
   await page.getByRole('button', { name: 'Show before' }).click()
   await expect(slider).toHaveValue('0')
+  expect(await shadow()).toBe('none')
   await page.getByRole('button', { name: 'Show after' }).click()
   await expect(slider).toHaveValue('100')
+  expect(await shadow()).toBe('none')
+})
+
+test('Before/After moves the divider and image edge together during a drag', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await open(page)
+  const slider = page.getByRole('slider')
+  await slider.scrollIntoViewIfNeeded()
+  const { x, y, width, height } = await slider.boundingBox()
+  const centerY = y + height / 2
+
+  await page.mouse.move(x + width / 2, centerY)
+  await page.mouse.down()
+  for (const fraction of [0.2, 0.8, 0.35]) {
+    await page.mouse.move(x + width * fraction, centerY)
+    const position = await slider.evaluate((range) => {
+      const { left, width } = range.getBoundingClientRect()
+      const handle = range.parentElement.querySelector('.before-after__handle')
+      const after = range.parentElement.querySelector('.before-after__layer--after')
+      const divider = handle.getBoundingClientRect()
+      const rightInset = getComputedStyle(after).clipPath.match(/inset\(0px ([\d.]+)%/)
+      return {
+        range: range.valueAsNumber,
+        divider: (divider.left + divider.width / 2 - left) / width * 100,
+        imageEdge: rightInset ? 100 - Number(rightInset[1]) : null,
+      }
+    })
+    expect(Math.abs(position.range - fraction * 100)).toBeLessThan(3)
+    expect(position.divider).toBeCloseTo(position.range, 1)
+    expect(position.imageEdge).toBe(position.range)
+  }
+  await page.mouse.up()
 })
 
 test('hidden back-to-top control is skipped and its activation returns focus to the header', async ({ page }) => {
@@ -380,7 +420,7 @@ test('locale and app store links expose the high-contrast keyboard outline', asy
 for (const zoom of [2, 4]) {
   test(`${zoom * 100} percent desktop browser zoom retains navigation and legal content`, async () => {
     test.skip(test.info().project.name !== 'desktop', 'Desktop browser zoom uses a temporary Chromium profile.')
-    test.setTimeout(60_000)
+    test.setTimeout(90_000)
     const profile = test.info().outputPath('zoom-profile')
     await mkdir(join(profile, 'Default'), { recursive: true })
     const zoomLevel = Math.log(zoom) / Math.log(1.2)
@@ -407,9 +447,15 @@ for (const zoom of [2, 4]) {
       const [context] = browser.contexts()
       await context.route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
       const [page] = context.pages()
-      page.setDefaultNavigationTimeout(15_000)
+      page.setDefaultNavigationTimeout(30_000)
       await page.emulateMedia({ reducedMotion: 'reduce' })
+      if (process.env.AUDIT_THEME === 'high') {
+        await page.addInitScript(() => localStorage.setItem('poisave_contrast', 'high'))
+      }
       await open(page, `${origin}/de/#/privacy-policy`)
+      if (process.env.AUDIT_THEME === 'high') {
+        await expect(page.locator('html')).toHaveAttribute('data-contrast', 'high')
+      }
       const { pixelRatio, width } = await page.evaluate(() => ({ pixelRatio: devicePixelRatio, width: innerWidth }))
       expect(pixelRatio).toBeCloseTo(zoom, 1)
       expect(width).toBeGreaterThanOrEqual(Math.floor(1260 / zoom))

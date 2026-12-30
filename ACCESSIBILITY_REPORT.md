@@ -225,3 +225,43 @@ Use the deployed URL, start with a clean consent state, and record the deploymen
 - [ ] Toggle FAQ items. Confirm the question is a heading, the trigger exposes its state, and the answer follows in reading order.
 - [ ] Test the contact flow with an authorized production submission. Confirm missing and invalid field messages, pending status, failure recovery and success are perceived without relying on colour. Check the real anti-abuse integration and badge.
 - [ ] Ask the site owner for a public test pin created for this purpose. Open it, retry under interrupted connectivity, and use an expired test pin. Verify feedback, result headings, controls, and the generic error page. Record each result independently of the mocked browser tests.
+
+## 10. Standard and High Contrast presentations
+
+The local style-switcher implementation restores the pre-audit colour treatment from revision `7ae36bc` as the standard presentation. The alternate presentation applies the contrast remediation through CSS custom properties. It uses the same documents, text, images, links, forms, routing and controls. Switching styles updates an attribute on the document root without reloading the application or discarding in-progress input. Earlier keyboard, semantic, consent and motion improvements apply in both modes.
+
+The implementation follows two W3C techniques. G174 calls for a readily accessible switch that itself meets the target contrast requirement, equivalent information and functionality, and an alternate presentation that meets every applicable success criterion at the level being claimed. C29 applies the alternate presentation with CSS and scripting on the same content. These techniques contribute evidence for contrast and do not make a conformance claim on their own. [W3C G174](https://www.w3.org/WAI/WCAG22/Techniques/general/G174), [W3C C29](https://www.w3.org/WAI/WCAG22/Techniques/css/C29).
+
+A native toggle button has a stable name in English, French, Italian, German and Spanish. It exposes the current state via `aria-pressed`, a distinct visual treatment, and a visible focus ring. The desktop control is adjacent to the language selector. The mobile header keeps the compact contrast control visible with the menu closed. The modal cookie prompt offers the same switch inside its focus boundary, reachable by Tab from the initial heading, and the Italian shared-link and 404 headers also provide it.
+
+The first visit follows `prefers-contrast: more` and active forced colours. A chosen mode is stored under `poisave_contrast` in local storage and takes precedence over subsequent media preference changes. The browser continues to apply the system forced-colours palette. The switch works for the current page if browser settings prevent storage.
+
+The switch uses opaque white and `#241438` with a **17.04:1** foreground-to-background ratio in each author-defined state. Browser regressions check the rendered colours, a minimum 44 × 44 CSS px target, keyboard focus retention, keyboard activation, and equivalence of the main text, link destinations and draft form value after switching.
+
+Run the local audit commands from Section 7 with the default environment for the standard presentation. Set `AUDIT_THEME=high` for the alternate presentation in axe-core, Lighthouse, Playwright and the contrast sampling script. The production observations in Sections 7 and 8 concern the earlier builds.
+
+| Follow-up check on the local build | Standard | High Contrast |
+|---|---:|---:|
+| Axe-core confirmed A or AA violations across 97 states per presentation | 0 | 0 |
+| Axe-core contrast referrals including repeated occurrences | 5,591 | 5,381 |
+| Screenshot text contrast samples meeting the applicable threshold across 1440 and 320 CSS px | 9 of 34 | 34 of 34 |
+| Playwright applicable checks passed across the complete and targeted runs | 40 of 40 | 40 of 40 |
+
+The scan states cover all 25 home and legal routes in five languages, cookie and navigation disclosures, 404, and shared-link views with simulated resolver outcomes. The sampled High Contrast ratios were at least 5.51:1. The restored standard styling includes reproducible shortfalls on the hero, promotional gradients and map showcase even though axe-core reported zero confirmed violations. The measurements cover representative text and the switch. Human review of remaining axe referrals, interactions on assistive technologies, and the published revision is still required.
+
+Playwright checked keyboard and focus sequence, the slider and carousel, localized navigation, form feedback, cookie preferences, reflow, text spacing, landscape, forced colours and native browser zoom at 200% and 400%. Two desktop-only cases are skipped in the mobile project. Cases affected by browser navigation timeouts or a delayed media event passed in targeted reruns. The switch suite isolates third-party requests. The existing 44 unit tests and TypeScript checks passed, and the production-mode build completed.
+
+Lighthouse reported 100/100 in all 22 runs per presentation, covering five home pages, four legal templates, the dedicated 404 and the shared-link entry on desktop and mobile in local preview. The standard-mode contrast samples still show the shortfalls recorded above.
+
+### Cookie dialog header layout
+
+The shared contrast switch sits at the upper right, in the same row as the dialog title, from 640 CSS px. The Cookie Policy link starts below the title. On narrower screens the heading, switch and link stack in keyboard order. Initial focus lands on the heading, followed by the switch and policy link. Both copies of the switch use the same persistent preference.
+
+The local Playwright retest covered 16 applicable scenarios per presentation, including a targeted rerun of the geometry check. It verified all five translations at 1440 and 320 CSS px with text-spacing overrides, plus landscape, focus visibility and containment, keyboard activation, policy navigation and state synchronization in both directions. The geometric assertions use a single layout snapshot after fonts are ready. Axe-core scanned 97 states per presentation and reported zero confirmed violations. The production-mode build, TypeScript check and all 44 unit tests passed.
+
+### Remaining manual evidence for G174 and C29
+
+- [ ] With each assistive technology in Section 9, locate the control before navigating the page or accepting cookies. Confirm its label, pressed state and focus visibility in both presentations.
+- [ ] Verify keyboard, touch and visible identification of the switch on mobile, including a 320 CSS px layout and a short landscape viewport. Check both system contrast themes and forced colours on physical platforms.
+- [ ] Verify identical content, reading order, interactions, and error recovery in both presentations across every tested template and the live contact and shared-link flows.
+- [ ] Repeat applicable WCAG 2.2 A and AA checks after deployment. The restored standard palette has known contrast shortfalls. A conformance claim based on the alternate presentation depends on completing the remaining checks.

@@ -4,6 +4,7 @@ import { Menu, X } from 'lucide-react'
 import SectionLink from './SectionLink'
 import { ROUTES } from '../routes'
 import LanguageSelector from './LanguageSelector'
+import ContrastToggle from './ContrastToggle'
 import { useI18n } from '../i18n/I18nProvider'
 import { getLocalizedPath } from '../i18n/urls'
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion'
@@ -106,20 +107,23 @@ export default function Header({ forceSticky = false }: HeaderProps){
               {it.label}
             </SectionLink>
           ))}
-          <LanguageSelector isLight={!showSticky} />
         </nav>
         <SectionLink sectionId="download" className={`btn header-cta ${showSticky ? 'btn-primary' : 'btn-glass text-white'}`}>{copy.nav.getApp}</SectionLink>
-        <button
-          ref={menuButtonRef}
-          type="button"
-          className={`mobile-menu-button ${showSticky ? 'mobile-menu-button--sticky' : 'mobile-menu-button--resting'}`}
-          aria-label={isMobileMenuOpen ? copy.common.closeMenu : copy.common.openMenu}
-          aria-expanded={isMobileMenuOpen}
-          aria-controls={mobileMenuId}
-          onClick={() => setIsMobileMenuOpen((current) => !current)}
-        >
-          {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        <div className="header-preferences">
+          <div className="header-preferences__language"><LanguageSelector isLight={!showSticky} /></div>
+          <ContrastToggle language={language} />
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className={`mobile-menu-button ${showSticky ? 'mobile-menu-button--sticky' : 'mobile-menu-button--resting'}`}
+            aria-label={isMobileMenuOpen ? copy.common.closeMenu : copy.common.openMenu}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls={mobileMenuId}
+            onClick={() => setIsMobileMenuOpen((current) => !current)}
+          >
+            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
         <div id={mobileMenuId} className="mobile-nav" hidden={!isMobileMenuOpen}>

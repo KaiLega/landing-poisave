@@ -3,10 +3,11 @@ import { Cookie as LinkIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../routes'
 import { useI18n } from '../i18n/I18nProvider'
+import ContrastToggle from './ContrastToggle'
 import { getCookiePreferences, hasSavedCookiePreferences, saveCookiePreferences } from '../analytics'
 
 export default function CookieBanner(){
-  const { copy } = useI18n()
+  const { copy, language } = useI18n()
   const t = copy.cookieBanner
   const [visible, setVisible] = useState(false)
   const [hasLoaded, setHasLoaded] = useState(false)
@@ -119,27 +120,26 @@ export default function CookieBanner(){
         }
       }}
     >
-      <div className="flex justify-between items-start gap-4">
-        <div className="space-y-2">
-          <Link
-            className="inline-flex items-center min-h-8 font-semibold text-slate-700 underline underline-offset-4 text-sm"
-            to={ROUTES.cookies}
-            onClick={() => {
-              restoreFocusToBadgeRef.current = false
-              setVisible(false)
-            }}
-          >
-            {t.fullPolicy}
-          </Link>
-          <h2
-            ref={headingRef}
-            id={dialogTitleId}
-            className="font-bold text-slate-900 text-2xl md:text-3xl"
-            tabIndex={-1}
-          >
-            {t.title}
-          </h2>
-        </div>
+      <div className="cookie-dialog__header">
+        <h2
+          ref={headingRef}
+          id={dialogTitleId}
+          className="font-bold text-slate-900 text-2xl md:text-3xl"
+          tabIndex={-1}
+        >
+          {t.title}
+        </h2>
+        <ContrastToggle language={language} />
+        <Link
+          className="inline-flex items-center min-h-8 font-semibold text-slate-700 underline underline-offset-4 text-sm"
+          to={ROUTES.cookies}
+          onClick={() => {
+            restoreFocusToBadgeRef.current = false
+            setVisible(false)
+          }}
+        >
+          {t.fullPolicy}
+        </Link>
       </div>
 
       <p id={dialogDescriptionId} className="mt-4 text-slate-600 text-sm leading-relaxed">{t.intro}</p>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, Download, LoaderCircle, MapPin, Navigation } from 'lucide-react'
+import ContrastToggle from '../../components/ContrastToggle'
 import {
   createMapUrl,
   createPinDeepLink,
@@ -231,6 +232,7 @@ function PageFrame({
         <a href="/" aria-label="Vai alla home di PoiSave">
           <img src="/img/logo.png" alt="PoiSave" />
         </a>
+        <ContrastToggle language="it" />
       </header>
       <main className="share-pin-shell" aria-labelledby={labelledBy}>
         <article className={`share-pin-card${invalid ? ' share-pin-card--invalid' : ''}`}>

@@ -1,3 +1,5 @@
+import ContrastToggle from '../../components/ContrastToggle'
+
 export default function NotFoundPage() {
   return (
     <div className="share-pin-page">
@@ -5,6 +7,7 @@ export default function NotFoundPage() {
         <a href="/" aria-label="Vai alla home di PoiSave">
           <img src="/img/logo.png" alt="PoiSave" />
         </a>
+        <ContrastToggle language="it" />
       </header>
       <main className="share-pin-shell" aria-labelledby="not-found-title">
         <article className="share-pin-card share-pin-card--invalid">

@@ -3,7 +3,10 @@ import ReactDOM from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
 import App from './App'
 import { I18nProvider } from './i18n/I18nProvider'
+import { initializeContrast } from './contrastPreference'
 import './styles.css'
+
+initializeContrast()
 
 const root = document.getElementById('root')!
 

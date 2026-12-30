@@ -25,8 +25,13 @@ try {
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${chrome.port}`)
   const context = browser.contexts()[0]
   const page = await context.newPage()
-  await page.goto(origin)
-  await page.evaluate(() => localStorage.setItem('poisave_cookie_consent', 'declined'))
+  const setupUrl = origin + '/__accessibility_audit_setup'
+  await page.route(setupUrl, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Accessibility audit setup</title>' }))
+  await page.goto(setupUrl, { waitUntil: 'domcontentloaded' })
+  await page.evaluate((theme) => {
+    localStorage.setItem('poisave_cookie_consent', 'declined')
+    localStorage.setItem('poisave_contrast', theme)
+  }, process.env.AUDIT_THEME === 'high' ? 'high' : 'standard')
   await page.close()
 
   for (const formFactor of ['desktop', 'mobile']) {

@@ -11,6 +11,7 @@ const locales = ['en', 'fr', 'it', 'de', 'es']
 const legalRoutes = ['privacy-policy', 'terms-of-use', 'cookie-policy', 'delete-account']
 const widths = [1440, 320]
 const consentKey = 'poisave_cookie_consent'
+const theme = process.env.AUDIT_THEME === 'high' ? 'high' : 'standard'
 const sharedPinPath = '/p/AbCdEf123456'
 
 function localizedPath(language, route = '') {
@@ -35,6 +36,10 @@ try {
       isMobile: width === 320,
       hasTouch: width === 320,
       reducedMotion: 'reduce',
+      storageState: {
+        cookies: [],
+        origins: [{ origin, localStorage: [{ name: 'poisave_contrast', value: theme }] }],
+      },
     })
     let shareOutcome = 200
     await context.route('**/*', async (route) => {
@@ -67,6 +72,9 @@ try {
       }
       await page.locator('#root:not([data-prerendered]) h1').waitFor()
       await page.waitForFunction((lang) => document.documentElement.lang === lang, language)
+      if (theme === 'high' || await page.locator('.contrast-toggle').count()) {
+        await page.waitForFunction((theme) => document.documentElement.dataset.contrast === theme, theme)
+      }
       await page.addScriptTag({ path: axePath })
     }
 

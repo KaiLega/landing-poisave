@@ -1,5 +1,6 @@
 import React from 'react'
 import SectionLink from './SectionLink'
+import useSectionGradient from '../hooks/useSectionGradient'
 
 type BannerCTAProps = {
   eyebrow?: string
@@ -16,8 +17,9 @@ export default function BannerCTA({
   buttonLabel,
   sectionId,
 }: BannerCTAProps) {
+  const sectionRef = useSectionGradient()
   return (
-    <section className="banner-cta coming-anim">
+    <section ref={sectionRef} className="banner-cta coming-anim">
       <div className="banner-cta__glow" aria-hidden="true" />
       <div className="banner-cta__inner">
         <span className="banner-cta__eyebrow">{eyebrow}</span>

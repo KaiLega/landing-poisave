@@ -15,7 +15,7 @@ export default function BeforeAfterSection() {
           <p className="section-lead">{beforeAfter.lead}</p>
         </div>
 
-        <div className="mt-12 before-after">
+        <div className="mt-12 before-after" style={{ '--comparison-position': `${position}%` } as React.CSSProperties}>
           <div className="before-after__layer before-after__layer--before">
             <img
               src="/img/before-after/before.png"
@@ -27,10 +27,7 @@ export default function BeforeAfterSection() {
             />
           </div>
 
-          <div
-            className="before-after__layer before-after__layer--after"
-            style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
-          >
+          <div className="before-after__layer before-after__layer--after">
             <img
               src="/img/before-after/after.png"
               alt={beforeAfter.afterAlt}
@@ -41,7 +38,11 @@ export default function BeforeAfterSection() {
             />
           </div>
 
-          <div className="before-after__handle" aria-hidden="true" style={{ left: `${position}%` }}>
+          <div
+            className="before-after__handle"
+            aria-hidden="true"
+            data-split={position > 0 && position < 100 ? '' : undefined}
+          >
             <span>↔</span>
           </div>
 

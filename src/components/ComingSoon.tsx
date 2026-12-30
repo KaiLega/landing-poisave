@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { MapPin, Sparkles, Star } from 'lucide-react'
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion'
+import { useI18n } from '../i18n/I18nProvider'
+import ContrastToggle from './ContrastToggle'
 
 export default function ComingSoon(){
+  const { language } = useI18n()
   const [pos, setPos] = useState({ x: 0, y: 0 })
   const [trail, setTrail] = useState<{ id: number, x: number, y: number, angle: number, scale: number, opacity: number, size: number }[]>([])
   const frame = useRef<number>()
@@ -79,6 +82,7 @@ export default function ComingSoon(){
           <Sparkles className="h-4 w-4" />
           Stay tuned for the launch
         </div>
+        <ContrastToggle language={language} />
       </header>
 
       <main className="flex-1 flex items-center justify-center px-6 pb-16">
