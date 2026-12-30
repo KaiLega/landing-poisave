@@ -5,7 +5,7 @@ export default function useSectionGradient() {
 
   useEffect(() => {
     const section = sectionRef.current
-    if (!section || typeof IntersectionObserver === 'undefined') return
+    if (!section || typeof IntersectionObserver === 'undefined' || typeof window.matchMedia !== 'function') return
 
     const motion = window.matchMedia('(prefers-reduced-motion: no-preference) and (forced-colors: none)')
     const stop = (event: AnimationEvent) => {
