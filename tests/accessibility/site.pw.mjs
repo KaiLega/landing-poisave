@@ -215,29 +215,45 @@ test('contact form associates validation errors and announces send status', asyn
     contentType: 'application/javascript',
     body: 'window.grecaptcha = { ready: fn => fn(), execute: () => Promise.resolve("audit") };',
   }))
-  let status = 503
-  await page.route('https://www.yugaweb.com/poisave-contact/**', (route) => route.fulfill({
-    status: route.request().method() === 'OPTIONS' ? 204 : status,
-    headers: {
-      'access-control-allow-origin': origin,
-      'access-control-allow-methods': 'POST',
-      'access-control-allow-headers': 'content-type',
-    },
-  }))
+  let status = 422
+  let submissions = 0
+  await page.route('https://www.yugaweb.com/poisave-contact/**', (route) => {
+    const preflight = route.request().method() === 'OPTIONS'
+    if (!preflight) submissions++
+    return route.fulfill({
+      status: preflight ? 204 : status,
+      headers: {
+        'access-control-allow-origin': origin,
+        'access-control-allow-methods': 'POST',
+        'access-control-allow-headers': 'content-type',
+      },
+    })
+  })
   await open(page)
   const form = page.locator('.contact-form')
   const send = form.locator('button[type="submit"]')
+  const email = form.locator('input[name="email"]')
+  const message = form.locator('textarea')
   await send.click()
   const name = form.locator('input[name="name"]')
   await expect(name).toBeFocused()
   await expect(name).toHaveAttribute('aria-invalid', 'true')
   await expect(name).toHaveAccessibleDescription('Complete this field.')
   await name.fill('Test')
-  await form.locator('input[name="email"]').fill('invalid')
-  await form.locator('textarea').fill('Audit test')
+  await email.fill('test@localhost')
+  await message.fill('  Test  ')
   await send.click()
-  await expect(form.locator('input[name="email"]')).toHaveAccessibleDescription(/enter an email address/i)
-  await form.locator('input[name="email"]').fill('test@example.com')
+  await expect(email).toHaveAccessibleDescription(/enter an email address/i)
+  await email.fill('test@example.com')
+  await send.click()
+  await expect(message).toBeFocused()
+  await expect(message).toHaveAccessibleDescription(/at least 10 characters/i)
+  expect(submissions).toBe(0)
+  await message.fill('Audit test')
+  await send.click()
+  await expect(form.getByRole('alert')).toHaveText(/check the email address and message/i)
+  await expect(message).toHaveValue('Audit test')
+  status = 503
   await send.click()
   await expect(form.getByRole('alert')).toHaveText(/something went wrong/i)
   status = 200

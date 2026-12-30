@@ -207,6 +207,8 @@ export type Messages = {
       requiredNotice: string
       requiredError: string
       emailError: string
+      messageLengthError: string
+      invalidError: string
       submit: string
       sending: string
       success: string

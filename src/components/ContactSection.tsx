@@ -7,7 +7,7 @@ import { getRecaptchaToken } from '../recaptcha'
 import { ROUTES } from '../routes'
 import { getLocalizedHashRoute } from '../i18n/urls'
 
-type SubmitStatus = 'idle' | 'sending' | 'success' | 'error'
+type SubmitStatus = 'idle' | 'sending' | 'success' | 'invalid' | 'error'
 const contactFields = ['name', 'email', 'message'] as const
 type ContactField = (typeof contactFields)[number]
 
@@ -33,8 +33,15 @@ export default function ContactSection() {
     const validationErrors: Partial<Record<ContactField, string>> = {}
     for (const field of contactFields) {
       const input = form.elements.namedItem(field) as HTMLInputElement | HTMLTextAreaElement
-      if (!input.value.trim()) validationErrors[field] = contact.requiredError
-      else if (input.validity.typeMismatch) validationErrors[field] = contact.emailError
+      const value = input.value.trim()
+      if (!value) {
+        validationErrors[field] = contact.requiredError
+      } else if (field === 'email' && (input.validity.typeMismatch || !value.slice(value.lastIndexOf('@') + 1).includes('.'))) {
+        validationErrors[field] = contact.emailError
+      } else if (field === 'message' && new TextEncoder().encode(value.replace(/\r/g, '').split('\0').join('')).length < 10) {
+        // The PHP endpoint measures the trimmed message in UTF-8 bytes.
+        validationErrors[field] = contact.messageLengthError
+      }
     }
 
     setErrors(validationErrors)
@@ -70,6 +77,10 @@ export default function ContactSection() {
         body: JSON.stringify(payload),
       })
 
+      if (response.status === 422) {
+        setStatus('invalid')
+        return
+      }
       if (!response.ok) {
         throw new Error('Contact request failed')
       }
@@ -137,7 +148,7 @@ export default function ContactSection() {
                 {status === 'sending' ? contact.sending : status === 'success' ? contact.success : ''}
               </p>
               <p className="contact-form__status contact-form__status--error" role="alert" aria-atomic="true">
-                {status === 'error' ? contact.error : ''}
+                {status === 'invalid' ? contact.invalidError : status === 'error' ? contact.error : ''}
               </p>
             </div>
           </form>
