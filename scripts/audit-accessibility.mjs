@@ -2,6 +2,7 @@ import { chromium } from '@playwright/test'
 import { createRequire } from 'node:module'
 import { writeFile } from 'node:fs/promises'
 import { preview } from 'vite'
+import { createContrastReview } from './contrast-review.mjs'
 
 const require = createRequire(import.meta.url)
 const axePath = require.resolve('axe-core/axe.min.js')
@@ -17,12 +18,13 @@ function localizedPath(language, route = '') {
   return route ? `${root}#/${route}` : root
 }
 
-const server = await preview({
+const server = process.env.AUDIT_ORIGIN ? null : await preview({
   build: { outDir: process.env.AUDIT_BUILD_DIR ?? 'dist' },
   preview: { host: '127.0.0.1', port: 4175 },
 })
-const origin = `http://127.0.0.1:${server.httpServer.address().port}`
+const origin = server ? `http://127.0.0.1:${server.httpServer.address().port}` : new URL(process.env.AUDIT_ORIGIN).origin
 const results = []
+const contrast = process.env.AUDIT_CONTRAST_REVIEW ? createContrastReview() : null
 let browser
 
 try {
@@ -53,7 +55,8 @@ try {
     const page = await context.newPage()
 
     async function open(path, language, consent = 'declined') {
-      await page.goto(origin + path, { waitUntil: 'domcontentloaded' })
+      const response = await page.goto(origin + path, { waitUntil: 'domcontentloaded' })
+      if (response && !response.ok() && response.status() !== 404) throw new Error(`${path}: HTTP ${response.status()}`)
       const previous = await page.evaluate((key) => localStorage.getItem(key), consentKey)
       if (previous !== consent) {
         await page.evaluate(([key, value]) => {
@@ -79,6 +82,10 @@ try {
         }
       }, tags)
       results.push({ width, path, state, ...result })
+      if (contrast) {
+        await contrast.collect(page, results.at(-1))
+        if (results.length % 10 === 0) console.log(`Contrast review: ${results.length} scans processed`)
+      }
     }
 
     for (const language of locales) {
@@ -127,7 +134,7 @@ try {
   }
 } finally {
   await browser?.close()
-  await new Promise((resolve) => server.httpServer.close(resolve))
+  if (server) await new Promise((resolve) => server.httpServer.close(resolve))
   const summary = results.reduce((totals, row) => {
     for (const rule of row.violations) {
       totals[rule.id] = (totals[rule.id] ?? 0) + rule.nodes.length
@@ -136,6 +143,14 @@ try {
   }, {})
   console.log(JSON.stringify({ cases: results.length, summary }, null, 2))
   if (process.env.AUDIT_RESULTS) await writeFile(process.env.AUDIT_RESULTS, JSON.stringify(results, null, 2))
+  if (contrast) {
+    const review = contrast.summary()
+    await writeFile(process.env.AUDIT_CONTRAST_REVIEW, JSON.stringify(review, null, 2))
+    console.log(JSON.stringify({
+      occurrences: review.occurrences, distinctSelectors: review.distinctSelectors, groups: review.groups.length,
+      unclassifiedSelectors: review.unclassified.length, screenshotFailures: review.screenshotFailures.length,
+    }))
+  }
 }
 
 if (results.some(({ violations }) => violations.length) && !process.env.AUDIT_BASELINE) process.exitCode = 1

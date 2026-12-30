@@ -145,6 +145,18 @@ body {
   align-items: center;
 }
 
+.site-header--resting .primary-nav > a {
+  color: #fff;
+}
+
+.nav-blur .primary-nav > a {
+  color: #334155;
+}
+
+.nav-blur .primary-nav > a:hover {
+  color: #0f172a;
+}
+
 .nav-blur {
   backdrop-filter: saturate(180%) blur(18px);
   background:
@@ -342,7 +354,7 @@ body {
 
 .language-selector__button:focus-visible,
 .language-selector__option:focus-visible {
-  outline: 3px solid rgba(106, 53, 255, 0.28);
+  outline: 3px solid #4c2dd8;
   outline-offset: 3px;
 }
 
@@ -1360,6 +1372,9 @@ body {
 .goal-band__inner--bleed {
   min-height: 440px;
   padding: 3.25rem 3rem;
+  background-image:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.74), rgba(15, 23, 42, 0.80) 48%),
+    url('/img/roma.jpg');
 }
 
 .goal-band__content--bleed {
@@ -1794,7 +1809,7 @@ body:has(.grecaptcha-badge) .back-to-top {
 }
 
 .store-row__button:focus-visible {
-  outline: 3px solid rgba(106, 53, 255, 0.3);
+  outline: 3px solid #4c2dd8;
   outline-offset: 4px;
 }
 
@@ -1983,7 +1998,7 @@ body:has(.grecaptcha-badge) .back-to-top {
 
 .share-pin-privacy-note {
   margin: 0.8rem 0 0;
-  color: #64748b;
+  color: #475569;
   font-size: 0.82rem;
 }
 
@@ -2509,6 +2524,10 @@ body:has(.grecaptcha-badge) .back-to-top {
   border-color: #c6b5fb;
 }
 
+.site-header--resting .language-selector__menu {
+  background: linear-gradient(180deg, #fcf8ff, #f0eafa);
+}
+
 .language-selector__button {
   min-height: 2.5rem;
 }
@@ -2578,5 +2597,32 @@ body:has(.grecaptcha-badge) .back-to-top {
   .before-after:has(.before-after__range:focus-visible),
   .faq-card__trigger:focus-visible {
     outline-color: Highlight;
+  }
+
+  .carousel-dot::before {
+    forced-color-adjust: none;
+    background: Canvas;
+    border: 2px solid CanvasText;
+  }
+
+  .carousel-dot.is-active::before {
+    background: CanvasText;
+  }
+
+  .before-after__handle {
+    forced-color-adjust: none;
+    background: CanvasText;
+    box-shadow: 0 0 0 1px Canvas;
+  }
+
+  .before-after__handle span {
+    background: Canvas;
+    color: CanvasText;
+    outline: 2px solid CanvasText;
+  }
+
+  .before-after__actions button[aria-pressed='true'] {
+    border-style: double;
+    border-width: 3px;
   }
 }

@@ -102,7 +102,6 @@ export default function Header({ forceSticky = false }: HeaderProps){
             <SectionLink
               key={it.sectionId}
               sectionId={it.sectionId}
-              className={`transition-colors ${showSticky ? 'text-slate-700/85 hover:text-slate-950' : 'text-white hover:text-white'}`}
             >
               {it.label}
             </SectionLink>

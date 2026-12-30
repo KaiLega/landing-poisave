@@ -2,9 +2,10 @@
 
 **Project** PoiSave web landing and linked web pages  
 **Organisation** Yuga Web  
-**Assessment date** 29 December 2026  
+**Assessment dates** 29–30 December 2026
+
 **Target standard** WCAG 2.2 Level AA, including all Level A criteria  
-**Evidence status** Engineering audit and remediation record for the local build
+**Evidence status** Engineering audit, remediation and production verification. Assistive technology sign-off is pending.
 
 ## 1. Scope
 
@@ -135,7 +136,58 @@ npm run audit:lighthouse
 
 Set `AUDIT_CHROME_PATH` to an installed Chrome or Chromium executable for Lighthouse. It can also be used for the Playwright runs. Set `AUDIT_BUILD_DIR` to an archived build for baseline comparisons. The scan scripts accept `AUDIT_RESULTS` as an output file path for raw results. Set `AUDIT_BASELINE=1` when collecting axe results against a baseline with known violations.
 
-## 8. Remaining evidence and limitations
+## 8. Production verification and remaining evidence
+
+On 30 December 2026, the production check loaded [poisave.com](https://poisave.com/) directly. GitHub Pages deployed revision `6a132aa`, and the public page served the audited `main-Dx-0t_ZF.js` and `styles-B-iqRYpu.css` assets. The production scripts blocked unrelated third-party requests. The contact success and failure tests used intercepted responses and sent no message. The share resolver states used synthetic responses, so the component behaviour was exercised on the published frontend while the production backend remains subject to a check with an authorized test pin. [Deployment run](https://github.com/KaiLega/landing-poisave/actions/runs/52584766656)
+
+The public deep link served an HTTP 404 with the GitHub Pages fallback document. The application initialized the shared-place view from that document and Playwright and axe examined the rendered page. Lighthouse requires a successful HTTP status and could not score the deep link. The dedicated `/404.html` document is a separate entry point and can be scored.
+
+The axe-core scan covered all 25 localized home and legal routes, plus expanded disclosures, the 404 and the shared-place states at 1440 and 320 CSS px. It returned zero confirmed violations across 97 states and reproduced the 5,381 contrast review occurrences. These occurrences are a queue for assessment under 1.4.3. The same selector can refer to different text in different templates, so selectors alone do not define paint equivalence.
+
+Lighthouse returned 100/100 for all 20 scored production runs across the five home pages, four legal templates and dedicated 404 page in desktop and mobile modes. The two deep-link runs returned the HTTP status limitation above. All 20 scored runs had zero failed accessibility audits.
+
+Production tests also verified keyboard navigation in both directions on the landing, the keyboard route sequence for all localized legal pages, and focus geometry against the fixed header and floating controls. Contact validation, the cookie dialog, language selection, the range control and carousel pause were exercised using scripted browser interactions.
+
+| Production check | Result and coverage |
+|---|---|
+| Playwright regression scenarios | 28 distinct project checks passed across the complete run and targeted retry. Two checks, desktop and mobile forced-colors marker visibility, reproduced the same failure. The mobile project skips two desktop-only zoom checks. |
+| Native browser zoom | 200% and 400% passed on the German privacy page with responsive navigation. The 400% retry reported about 320 CSS px of usable viewport width. One navigation timeout occurred at each zoom setting in separate runs. Each check passed in another run. |
+| Reflow and text spacing | Passed at 320 and 640 CSS px across all 25 localized routes. Checks covered the landmarks, primary heading, legal text and main controls. |
+| Orientation and target size | Landscape at 667 × 320 CSS px passed for the French header, nested locale options, and expanded cookie dialog. Measured visible buttons and other primary controls against the 24 CSS px minimum on both axes. |
+| Reduced motion | The carousel started paused and stayed paused after focus moved away. Normal slideshow controls remained available. |
+| Keyboard and focus geometry | Forward and reverse on the landing, plus forward order on all localized legal routes, 404 and the shared-link entry points at both test widths. Verified a visible indication and sampled unobscured points for focused controls. |
+| Forced-colors remediation | After the local CSS change, marker distinction, comparison focus, keyboard actions and checkbox toggling passed on desktop and at 320 CSS px. Deployment confirmation is still pending. |
+
+### Contrast review and confirmed production findings
+
+The production run contained 5,381 raw occurrences and 402 distinct axe selector strings. The review grouped rendered text by component, WCAG threshold, foreground colour, opacity and background layers. It retained 81 text-paint groups and sampled 1,158 distinct representative text layouts instead of measuring duplicate occurrences. A selector may identify several text leaves, or refer to different content across templates. The group count and sample count therefore describe different things.
+
+| Component families | Paint groups | Representative layouts |
+|---|---:|---:|
+| Hero, discovery, instructions, banner, comparison and collectors content, screenshots, and map showcase | 27 | 88 |
+| Features, pricing, contact, and FAQ | 23 | 126 |
+| Header and locale navigation, footer, and cookie dialog | 12 | 492 |
+| Legal headings, body copy, lists and links | 8 | 400 |
+| Shared-link and 404 views | 11 | 52 |
+| **Total** | **81** | **1,158** |
+
+The separate contact-placeholder group covers three input selectors that contribute 75 repeated axe referrals and have no DOM text node. They share the same placeholder foreground and form-control background treatment. Field-specific samples of the rendered `::placeholder` colour measured at least 7.50:1 across the two widths. Six text-paint groups were flagged by the full-page screenshot pass. Focused viewport sampling was then used to check low values that could be affected by font layout, compositing or overlays. The Terms of Use paragraph flagged by the full-page pass measured 9.36:1 on desktop and 8.68:1 on mobile. An early capture of the French hero included text paint. After waiting for the background-only frame it measured 8.67:1 on desktop and 11.03:1 on mobile.
+
+| Criterion | Confirmed on production | Follow-up change in the local build |
+|---|---|---|
+| 1.4.3 | Map showcase text over the Rome photo. The sampled mobile label and description were 1.78:1 and 1.90:1, and the desktop large title group also fell below 3:1. | Strengthened the dark gradient where the text sits. The label, title and description measured 5.51:1, 8.65:1 and 8.48:1 on desktop and 6.05:1, 12.12:1 and 8.38:1 at 320 CSS px. |
+| 1.4.3 | Header language dropdown option measured 3.93:1 over the translucent panel on desktop. | Gave the resting header dropdown an opaque lavender gradient. The retest measured 8.88:1. Colour switches immediately when the sticky header changes theme. |
+| 1.4.3 | Shared-link privacy notice measured 4.41:1 at 320 CSS px. | Darkened the notice to the site's existing slate text colour. The retest measured 7.02:1 at 320 CSS px and 7.27:1 at 1440 CSS px. |
+| 1.4.11 | Carousel position indicators had white fills and no contrasting outline in Chromium forced-colors mode. | Used a system-colour outline for inactive markers and filled the active marker. Retained a two-tone comparison divider and a double border on the pressed endpoint. |
+| 1.4.11 | The author-defined focus outlines on the header language selector and pricing store links were approximately 1.57:1 and 1.62:1 against white. | Used the existing solid purple focus colour, which measures 7.85:1 against white, with a white inner separator. |
+
+These follow-up fixes are local and require a new deployment for production confirmation. The follow-up build entry assets were `main-B4GU4TbS.js` and `styles-DdERPTat.css`. With the published version still affected by the findings above, the report makes no WCAG 2.2 AA conformance claim.
+
+The local Playwright run had 31 passes, two expected skips for the desktop-only zoom tests, and one navigation timeout before the desktop Before/After check. The desktop check passed on retry, covering all 32 applicable scenarios across those runs. The final targeted runs also passed the six sticky-header, focus-outline and forced-colors checks across both viewports after retrying a desktop navigation timeout. The unit suite passed all 44 tests and the build completed. The final follow-up axe scan returned zero confirmed violations across 97 states.
+
+To reproduce the public scans, set `AUDIT_ORIGIN=https://poisave.com` in the environment and run the commands in Section 7. Set `AUDIT_CONTRAST_REVIEW` to a JSON output path before running `npm run audit:axe` for the deduplicated paint inventory. For targeted screenshots, `AUDIT_CONTRAST_SCOPE` supports `language`, `share`, `french-hero`, `legal` and `map` in addition to the default home measurements.
+
+### Remaining evidence and limitations
 
 - The remediation was evaluated in a desktop Chromium environment with mobile viewport and touch emulation. Verification on physical touch devices and other browser engines remains open.
 - Screenshot sampling addresses selected high-risk text locations. Review the remaining axe contrast items and interactive states by hand, particularly faint borders, overlays, focus, mobile menu and real reCAPTCHA rendering.
@@ -156,3 +208,20 @@ Set `AUDIT_CHROME_PATH` to an installed Chrome or Chromium executable for Lighth
 - [ ] Repeat at 200% browser zoom, a width of 320 CSS px and 400% zoom on a 1280 CSS px desktop window. Apply the WCAG text-spacing overrides, enlarge platform text, and check portrait and landscape for clipping, overlap and horizontal scrolling.
 - [ ] Measure text and essential control contrast on photographic and gradient surfaces across states. Repeat with forced colors and reduced motion.
 - [ ] Cover NVDA with Chrome or Firefox, VoiceOver with Safari on macOS and iOS, and TalkBack with Chrome on Android. Record the browser and assistive technology versions, routes, steps, and observed outcomes.
+
+### Assistive technology test protocol
+
+Use the deployed URL, start with a clean consent state, and record the deployment revision, device, operating system, browser, assistive technology version, locale, actual announcement, and pass or fail result. Repeat the common flows below on each platform. Exercise all five locales at least once across the runs, including changing language on a legal page.
+
+| Environment | Navigation and input | Expected observations |
+|---|---|---|
+| NVDA with Chrome and Firefox on Windows | Run once in browse mode and once using keyboard and focus mode for interactive controls. Use the elements list to review headings, landmarks and links. Repeat with a Windows contrast theme. | Main and navigation landmarks are distinct, the skip link places focus in main, links have meaningful names, and slider changes are spoken without trapping the user. Check sticky and floating controls in both tab directions. |
+| VoiceOver with Safari on macOS and iOS | Use the rotor for headings, links, landmarks and form controls. On iOS, swipe through the page, double tap buttons, and adjust the slider when focused. Repeat in portrait and landscape with larger text. | The controls remain in a logical reading order. Both comparison endpoints work, the current carousel selection is conveyed, and the cookie modal prevents reading background controls until dismissed. |
+| TalkBack with Chrome on Android | Use linear swipe navigation and the heading and control reading options. Double tap to activate actions, then adjust the slider and toggle the checkbox with accessibility gestures. Repeat in landscape and with larger text. | Short labels remain distinguishable, selected and expanded states are announced, and activating the language selector or returning from the dialog places focus predictably. |
+
+- [ ] Visit the home page and each legal template. Confirm headings, text alternatives, useful link names, language switching, and focus placement after route changes.
+- [ ] Operate the comparison and carousel. Confirm the range name and value, Before/After button states, pause state, current slide, and that hidden slides are skipped.
+- [ ] Open and close the cookie dialog, expand options, change preferences, and open the policy. Verify initial focus, background isolation, escape or dismissal, and focus restoration to the opener.
+- [ ] Toggle FAQ items. Confirm the question is a heading, the trigger exposes its state, and the answer follows in reading order.
+- [ ] Test the contact flow with an authorized production submission. Confirm missing and invalid field messages, pending status, failure recovery and success are perceived without relying on colour. Check the real anti-abuse integration and badge.
+- [ ] Ask the site owner for a public test pin created for this purpose. Open it, retry under interrupted connectivity, and use an expired test pin. Verify feedback, result headings, controls, and the generic error page. Record each result independently of the mocked browser tests.

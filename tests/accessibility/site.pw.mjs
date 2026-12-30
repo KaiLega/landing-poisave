@@ -1,8 +1,9 @@
 import { chromium, expect, test } from '@playwright/test'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { spawn } from 'node:child_process'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-const origin = `http://127.0.0.1:${process.env.AUDIT_PORT ?? 4177}`
+const origin = process.env.AUDIT_ORIGIN ? new URL(process.env.AUDIT_ORIGIN).origin : `http://127.0.0.1:${process.env.AUDIT_PORT ?? 4177}`
 const languages = ['en', 'fr', 'it', 'de', 'es']
 const pages = ['', 'privacy-policy', 'terms-of-use', 'cookie-policy', 'delete-account']
 const textSpacing = `
@@ -19,7 +20,7 @@ test.beforeEach(async ({ context }) => {
 
 async function open(page, path = '/', saveConsent = true) {
   if (saveConsent) await page.addInitScript(() => localStorage.setItem('poisave_cookie_consent', 'declined'))
-  await page.goto(path)
+  await page.goto(path, { waitUntil: 'domcontentloaded' })
   await expect(page.locator('#root:not([data-prerendered]) h1')).toBeVisible()
 }
 
@@ -52,9 +53,12 @@ test('Before/After exposes a visible keyboard focus ring and single-click endpoi
 test('hidden back-to-top control is skipped and its activation returns focus to the header', async ({ page }) => {
   await open(page)
   const control = page.locator('.back-to-top')
+  const navLink = page.locator('.primary-nav > a').first()
   await expect(control).toBeHidden()
+  if (await navLink.isVisible()) await expect(navLink).toHaveCSS('color', 'rgb(255, 255, 255)')
   await page.evaluate(() => window.scrollTo({ top: 1000, behavior: 'instant' }))
   await expect(control).toBeVisible()
+  if (await navLink.isVisible()) await expect(navLink).toHaveCSS('color', 'rgb(51, 65, 85)')
   await control.focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('#header-logo')).toBeFocused()
@@ -229,16 +233,15 @@ test('reflow, landmarks, headings and text spacing across locales and routes', a
   }
 })
 
-test('keyboard focus stays perceptible and at least partially exposed along the home focus order', async ({ page }) => {
-  await open(page)
+async function traceFocus(page, key = 'Tab') {
   const visited = new Set()
   const obscured = new Set()
   const noOutline = new Set()
   for (let step = 0; step < 100; step++) {
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(key)
     const focus = await page.evaluate(() => {
       const element = document.activeElement
-      if (!element || element === document.body) return null
+      if (!element || element === document.body || !document.hasFocus()) return null
       const { left, right, top, bottom } = element.getBoundingClientRect()
       const points = [0.2, 0.5, 0.8]
       const visible = points.some((x) => points.some((y) => {
@@ -258,36 +261,177 @@ test('keyboard focus stays perceptible and at least partially exposed along the 
     if (!focus.visible) obscured.add(`${focus.key} — ${focus.hit}`)
     if (!focus.outline) noOutline.add(focus.key)
   }
-  expect(visited.size).toBeGreaterThan(20)
-  expect({ obscured: [...obscured], noOutline: [...noOutline] }).toEqual({ obscured: [], noOutline: [] })
+  return { visited: visited.size, obscured: [...obscured], noOutline: [...noOutline] }
+}
+
+test('keyboard focus stays perceptible and at least partially exposed along the home focus order', async ({ page }) => {
+  await open(page)
+  const forward = await traceFocus(page)
+  expect(forward.visited).toBeGreaterThan(20)
+  expect(forward).toMatchObject({ obscured: [], noOutline: [] })
+  if (!await page.evaluate(() => document.hasFocus())) await page.bringToFront()
+  await page.locator('.cookie-badge').focus()
+  const backward = await traceFocus(page, 'Shift+Tab')
+  expect(backward.visited).toBeGreaterThan(20)
+  expect(backward).toMatchObject({ obscured: [], noOutline: [] })
 })
 
-test('200 percent desktop browser zoom retains navigation and legal content', async () => {
-  test.skip(test.info().project.name !== 'desktop', 'Desktop browser zoom uses a temporary Chromium profile.')
-  const profile = test.info().outputPath('zoom-profile')
-  await mkdir(join(profile, 'Default'), { recursive: true })
-  const zoomLevel = Math.log(2) / Math.log(1.2)
-  await writeFile(join(profile, 'Default', 'Preferences'), JSON.stringify({
-    partition: { default_zoom_level: { x: zoomLevel } },
-  }))
-  const context = await chromium.launchPersistentContext(profile, {
-    executablePath: process.env.AUDIT_CHROME_PATH,
-    viewport: null,
-    args: ['--window-size=1280,900', '--force-device-scale-factor=1'],
-  })
-  try {
-    await context.route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
-    const page = context.pages()[0]
-    await open(page, `${origin}/de/#/privacy-policy`)
-    const { pixelRatio, width } = await page.evaluate(() => ({ pixelRatio: devicePixelRatio, width: innerWidth }))
-    expect(pixelRatio).toBeCloseTo(2, 1)
-    expect(width).toBeLessThan(700)
-    await expect(page.getByRole('main')).toBeVisible()
-    await expect(page.locator('.mobile-menu-button')).toBeVisible()
-    await page.locator('.mobile-menu-button').click()
-    await expect(page.locator('.mobile-nav__panel')).toBeVisible()
-    expect(await page.locator('.legal-document').evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1)
-  } finally {
-    await context.close()
+test('legal, 404 and shared-link routes expose their keyboard focus order', async ({ page }) => {
+  test.setTimeout(120_000)
+  const inputs = [
+    ...languages.flatMap(language => pages.slice(1).map(route => `${language === 'en' ? '/' : `/${language}/`}#/${route}`)),
+    '/404.html', '/p/invalid', '/p/AbCdEf123456',
+  ]
+  for (const path of inputs) {
+    await open(page, path)
+    if (path.includes('#')) await page.locator('main').evaluate(main => main.blur())
+    const result = await traceFocus(page)
+    expect(result.visited, path).toBeGreaterThanOrEqual(2)
+    expect(result, path).toMatchObject({ obscured: [], noOutline: [] })
   }
 })
+
+async function expectMinimumTarget(locator) {
+  for (const target of await locator.all()) {
+    if (!await target.isVisible()) continue
+    const box = await target.boundingBox()
+    expect(Math.min(box.width, box.height), await target.getAttribute('class')).toBeGreaterThanOrEqual(24)
+  }
+}
+
+test('landscape retains menu, dialog and minimum-sized controls', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 320 })
+  await open(page, '/fr/', false)
+  expect(await page.evaluate(() => matchMedia('(orientation: landscape)').matches)).toBe(true)
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('button[aria-expanded]').click()
+  const save = dialog.getByRole('button').last()
+  await save.focus()
+  await expect(save).toBeInViewport()
+  await expectMinimumTarget(dialog.locator('button, input'))
+  await page.keyboard.press('Escape')
+  const menu = page.locator('.mobile-menu-button')
+  await menu.focus()
+  await page.keyboard.press('Enter')
+  const language = page.locator('.mobile-nav .language-selector__button')
+  await language.focus()
+  await page.keyboard.press('Enter')
+  const options = page.locator('.mobile-nav .language-selector__option')
+  for (const option of await options.all()) {
+    await page.keyboard.press('Tab')
+    await expect(option).toBeFocused()
+    await expect(option).toBeInViewport({ ratio: 0.5 })
+  }
+  await expectMinimumTarget(page.locator('.mobile-menu-button, .mobile-nav a, .language-selector__button, .carousel-dot, .carousel-button, .carousel-rotation, .cookie-badge'))
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+})
+
+test('forced colors preserves comparison focus, carousel and native cookie controls', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+  await open(page, '/', false)
+  expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true)
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('button[aria-expanded]').click()
+  const checkbox = dialog.getByRole('checkbox', { name: 'Measurement' })
+  await checkbox.focus()
+  await page.keyboard.press('Space')
+  await expect(checkbox).toBeChecked()
+  await page.keyboard.press('Escape')
+  const slider = page.getByRole('slider')
+  await slider.focus()
+  await expect(page.locator('.before-after')).toHaveCSS('outline-style', 'solid')
+  await expect(page.locator('.before-after')).toHaveCSS('outline-width', '3px')
+  await page.keyboard.press('End')
+  await expect(slider).toHaveValue('100')
+  const next = page.locator('.carousel-button--right')
+  await next.focus()
+  await expect(next).toHaveCSS('outline-style', 'solid')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.carousel-dot').nth(1)).toHaveAttribute('aria-current', 'true')
+  const markers = await page.locator('.carousel-dot').evaluateAll(dots => {
+    return dots.map(dot => {
+      const style = getComputedStyle(dot, '::before')
+      return { fill: style.backgroundColor, border: style.borderTopWidth }
+    })
+  })
+  expect(markers[1].fill).not.toBe(markers[0].fill)
+  expect(markers[0].border).toBe('2px')
+})
+
+test('locale and app store links expose the high-contrast keyboard outline', async ({ page }) => {
+  await open(page)
+  const menu = page.locator('.mobile-menu-button')
+  if (await menu.isVisible()) await menu.click()
+  const language = page.locator('header .language-selector__button:visible')
+  await language.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  const option = page.locator('.language-selector__option:focus')
+  await expect(option).toHaveCSS('outline-color', 'rgb(76, 45, 216)')
+  await page.keyboard.press('Escape')
+  if (await menu.isVisible()) await page.keyboard.press('Escape')
+  const store = page.locator('.store-row__button').first()
+  await store.focus()
+  await expect(store).toHaveCSS('outline-color', 'rgb(76, 45, 216)')
+})
+
+for (const zoom of [2, 4]) {
+  test(`${zoom * 100} percent desktop browser zoom retains navigation and legal content`, async () => {
+    test.skip(test.info().project.name !== 'desktop', 'Desktop browser zoom uses a temporary Chromium profile.')
+    test.setTimeout(60_000)
+    const profile = test.info().outputPath('zoom-profile')
+    await mkdir(join(profile, 'Default'), { recursive: true })
+    const zoomLevel = Math.log(zoom) / Math.log(1.2)
+    await writeFile(join(profile, 'Default', 'Preferences'), JSON.stringify({
+      partition: { default_zoom_level: { x: zoomLevel } },
+    }))
+    const chrome = spawn(process.env.AUDIT_CHROME_PATH ?? chromium.executablePath(), [
+      '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+      '--window-size=1280,900', '--force-device-scale-factor=1', '--disable-background-networking',
+      '--no-first-run', '--no-default-browser-check', 'about:blank',
+    ], { windowsHide: true, stdio: 'ignore' })
+    let spawnError
+    chrome.once('error', error => { spawnError = error })
+    let browser
+    try {
+      let port
+      await expect.poll(async () => {
+        if (spawnError) throw spawnError
+        const debugEndpoint = await readFile(join(profile, 'DevToolsActivePort'), 'utf8').catch(() => '')
+        port = Number(debugEndpoint.split('\n')[0])
+        return port
+      }, { timeout: 15_000 }).toBeGreaterThan(0)
+      browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 10_000 })
+      const [context] = browser.contexts()
+      await context.route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
+      const [page] = context.pages()
+      page.setDefaultNavigationTimeout(15_000)
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await open(page, `${origin}/de/#/privacy-policy`)
+      const { pixelRatio, width } = await page.evaluate(() => ({ pixelRatio: devicePixelRatio, width: innerWidth }))
+      expect(pixelRatio).toBeCloseTo(zoom, 1)
+      expect(width).toBeGreaterThanOrEqual(Math.floor(1260 / zoom))
+      expect(width).toBeLessThanOrEqual(Math.ceil(1280 / zoom))
+      await expect(page.getByRole('main')).toBeVisible()
+      await expect(page.locator('.mobile-menu-button')).toBeVisible()
+      await page.locator('.mobile-menu-button').click()
+      await expect(page.locator('.mobile-nav__panel')).toBeVisible()
+      expect(await page.locator('.legal-document').evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1)
+    } finally {
+      chrome.kill()
+      if (browser?.isConnected()) {
+        let closeDeadline
+        try {
+          await Promise.race([
+            browser.close().catch(() => undefined),
+            new Promise(resolve => { closeDeadline = setTimeout(resolve, 3000) }),
+          ])
+        } finally {
+          clearTimeout(closeDeadline)
+        }
+      }
+    }
+  })
+}
